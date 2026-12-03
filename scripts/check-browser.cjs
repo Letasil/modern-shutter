@@ -139,6 +139,33 @@ const puppeteer = require("puppeteer-core");
       c.setConfig({entity:"cover.shade",window_background:"off"});
       if(!image().hidden || image().getAttribute("src"))throw Error("Disabled backdrop");
     });
+    await page.evaluate(async()=>{
+      const panel=document.createElement("modern-shutter-rule-form");
+      document.body.append(panel);
+      const h={language:"de",user:{is_admin:true},states:{},callApi:async()=>({variables:{msc_schema:1,msc_cover:"cover.test",msc_rules:{
+        schema:1,shade:true,shadeMode:"independent",azEntity:"sun.sun",elEntity:"sun.sun",tempEntity:"sensor.temperatur"
+      }}})};
+      await panel.setup(h,"cover.test","settings");
+      const root=panel.shadowRoot, pairs=[...root.querySelectorAll(".range-pair")],limits=[[180,240],[15,45],[24,29]];
+      if(pairs.length!==3||root.querySelector("input[type=number]"))throw Error("Expected three range pairs");
+      pairs.forEach((pair,index)=>{
+        const [start,end]=pair.querySelectorAll("input");
+        for(const [handle,value] of [[start,limits[index][0]],[end,limits[index][1]]]){
+          if(!handle.title)throw Error("Range tooltip");
+          handle.value=value;handle.dispatchEvent(new Event("input"));
+        }
+        if(!end.validity.valid || +start.value!==limits[index][0] || +end.value!==limits[index][1])throw Error("Range values");
+      });
+      const end=pairs[2].querySelectorAll("input")[1];end.value=20;end.dispatchEvent(new Event("input"));
+      if(end.validity.valid)throw Error("Invalid temperature range accepted");
+      panel.remove();
+    });
+    await page.emulateMediaFeatures([{name:"prefers-reduced-motion",value:"reduce"}]);
+    await page.evaluate(()=>{
+      const sample=document.createElement("modern-shutter");document.body.append(sample);
+      sample.setConfig({entity:"",window_background:"sunny",animate_background:true});sample.hass={language:"en",states:{}};
+      if(getComputedStyle(sample.shadowRoot.querySelector("img")).animationName!=="none")throw Error("Reduced motion");
+    });
     await page.setViewport({width:1280,height:840});
     await page.setContent("<main></main>");
     await page.addScriptTag({path:modulePath});

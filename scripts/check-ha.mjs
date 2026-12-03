@@ -23,4 +23,8 @@ const feature = (id, overrides) => ({
 });
 automations.push(feature("independent",{shadeMode:"independent",tempEntity:"sensor.band",azEntity:"sensor.azimuth",elEntity:"sensor.missing"}),feature("holiday",{holiday:true,holidayEntity:"binary_sensor.holiday",holidayPolicy:"custom",holidayShade:false,shadeMode:"independent"}),feature("combined",{axes:"both"}),feature("elevation",{axes:"el"}),feature("scheduled_open",{shade:false,openMode:"solar",openAxes:"both"}),feature("scheduled_close",{shade:false,closeMode:"timeSolar",closeTime:"00:00",closeAxes:"el"}),feature("tracked",{}),feature("north",{azStart:310,azEnd:45}),
   feature("hold",{shadeExit:"hold"}),feature("reverse",{shade:false,openMode:"reverseSun",closeMode:"reverseSun"}));
+for(const holidayPolicy of ["weekday","weekend","custom","skip"]){
+  automations.push(feature("calendar_"+holidayPolicy,{shade:false,holiday:true,holidayEntity:"binary_sensor.holiday",
+    holidayPolicy,days:[3],openMode:"time",openTime:"07:00"}));
+}
 writeFileSync(join(folder,"configuration.yaml"),JSON.stringify({sun:{},automation:automations}),{flag:"wx"});

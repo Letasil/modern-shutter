@@ -2,8 +2,10 @@
 import asyncio
 import json
 import tempfile
+from datetime import datetime
 from pathlib import Path
 
+from homeassistant.helpers.template import Template
 from homeassistant import bootstrap, loader
 from homeassistant.core import HomeAssistant, callback
 
@@ -89,6 +91,22 @@ async def exercise():
         await sensor("azimuth", 190)
         await sensor("azimuth", "unavailable")
         assert calls["independent"] == [65,90,65], calls
+        # Render the actual compiled calendar gates in HA for a fixed Thursday.
+        for policy, expected in [("weekday", True), ("weekend", False), ("custom", True), ("skip", False)]:
+            config = next(item for item in source["automation"] if item["id"] == "calendar_"+policy)
+            hass.states.async_set("cover.calendar_"+policy, "open")
+            hass.states.async_set("binary_sensor.holiday", "on")
+            variables = dict(trigger={"id":"open"}, this={"attributes":{"current":0}}, now=lambda:datetime(2026,12,3,7,0))
+            condition = Template(config["conditions"][0]["value_template"], hass)
+            assert condition.async_render(variables) == expected, policy
+            if policy == "custom":
+                choices = config["actions"][0]["choose"]
+                choice = next(choice for choice in choices if "trigger.id == 'open_holiday'" in choice["conditions"])
+                variables["trigger"]={"id":"open_holiday"}
+                assert Template(choice["conditions"], hass).async_render(variables)
+            hass.states.async_set("binary_sensor.holiday", "off")
+            variables["trigger"]={"id":"open"}
+            assert condition.async_render(variables), policy
         await hass.async_stop()
         print("HA runtime checks passed:", calls)
 
