@@ -30,3 +30,26 @@ Grundlage ist der veröffentlichte Commit `43812c8` von Letasil/modern-shutter (
 | Release und Installation | Bereits vorhanden | SemVer, versionsgleiches Manifest, Tag, Release-Anhang und bytegenauer Rückdownload |
 
 Die Referenzoptionen für manuelle Sprache, Haptikschalter und das vollständige Ausblenden der Fahrbuttons widersprechen dem ausdrücklichen Auftrag. Die Karte bezieht ihre Sprache von HA, gibt Bedienfeedback und lässt die Fahrbuttons sichtbar. Der Abschnitt „Qualitätsprüfung“ in den Release Notes verlinkt den zugehörigen Prüflauf.
+
+## Abnahme nach den 16 Punkten des Auftrags
+
+| Punkt | Verhalten und Prüfung |
+|---|---|
+| 1 · Konfiguration | Keine Sprach- oder Haptikauswahl. Der Chromium-Test übergibt absichtlich widersprüchliche alte Kartenwerte und prüft die von HA vorgegebene Sprache sowie das Haptikereignis. |
+| 2 · Beschattung | Alle acht Teilmengen der drei Sensoren im Compiler getestet. HA Core prüft Eintritt, überlappende Bereiche, ausgefallenen Sensor und genau eine Endfahrt je Beschattungszyklus. |
+| 3 · Optionale Entitäten | Leere Achsen erzeugen keine Auslöser. Getrennte Azimut-, Elevations-, Temperatur- und Feiertagsquellen sind einstellbar. Ohne verfügbare Sonnen- oder Wetterquelle bleibt der automatische Fotohintergrund aus. |
+| 4 · Slider | Chromium prüft zwei getrennte Griffe pro Bereich, sichtbare Werte, Tooltips und ungültige Temperaturen. Zeit, Positionsziel, Schwellwerte und Pausendauer nutzen Einzelregler. |
+| 5 · Positionsverhalten | Pointer-Ereignisse für Maus und Touch. Keine Übertragung beim Ziehen, ein Positionsbefehl beim Loslassen. Geometrievergleich des Prozentfelds unter dem kleinen Icon vor, während und nach dem Ziehen. |
+| 6 · Hintergründe | Zehn Fotoadressen lieferten Bilddaten. Getrennte Morgen- und Abendphase. Im Browser wurden Wetterwechsel, abgeschaltete Motive und die Bewegungseinschränkung des Betriebssystems geprüft. |
+| 7 · Design | Echte Bildschirmaufnahmen der Glasoberfläche in Hell und Dunkel, neutraler Hintergrund und Akzentfarbe des Themes. Der charakteristische Rahmen, die Kassette und die Lamellen bleiben erhalten. |
+| 8 · Buttons | Drei Fahrbuttons und zwei separate Menüicons. Gleiche Höhe von 46 px auf dem Tablet gemessen. Gruppenfahrbuttons berücksichtigen die Beschriftungsoption. |
+| 9 · Status | Öffnen am oberen Anschlag, Schließen am unteren Anschlag und Stopp im Stillstand deaktiviert. Sichtbarkeit bleibt erhalten. Der Fensterschutz gilt auch für Gruppenfahrten. |
+| 10 · Manuelle Pause | Ein Schalter und bei Aktivierung ein Minutenregler. Der Browser prüft, dass „bis Mitternacht“ bei einer alten Regel erhalten bleibt, auf 47 Minuten geändert und ausgeschaltet werden kann. |
+| 11 · Tooltips | Lokalisierte Hinweise für Menü-, Fahr- und Wochentagsbuttons, Einzel- und Bereichsregler, Dialog schließen und Regeln speichern. |
+| 12 · Feiertage | HA Core rendert die generierten Bedingungen für einen festen Donnerstag mit aktivem und inaktivem Feiertagssensor. Werktag, Wochenende, eigene Regeln und die bestehende Feiertagssperre sind getrennte Testfälle. |
+| 13 · Übersetzungen | Externe Kataloge für DE, EN, ES, FR, NL, PL, RU, TR und AR. Der Build verlangt identische Schlüssel. Die Fenstermeldung und Bereichseinheiten nutzen ebenfalls die Kataloge. |
+| 14 · Speichertext | Der deutsche Katalog enthält „Regeln in Home Assistant speichern“. Der Browsertest speichert über dieses Formular und liest die Regel im Editor wieder. |
+| 15 · Farben | Eigene Werte für Stoff, Lamellen und Rahmen je Theme. Chromium prüft den dunklen Lamellenwert. Die README zeigt beide Themes. |
+| 16 · Qualität und Release | 40 Node-Tests, Typprüfung, TypeScript-Emission, Rollup, ESLint, HACS-Dateistruktur, HA-Konfigurations- und Laufzeittest. Chromium führt dieselben Bedienprüfungen sowohl mit dem Auslieferungsmodul als auch mit dem Rollup-Ergebnis durch. |
+
+Die Prüfungen verwenden simulierte Geräte. Die Fotomotive werden bei Verwendung von Unsplash geladen. Die neue Vorschaugrafik ist ein ungestreckter Chromium-Screenshot mit 1.280 × 640 Pixeln und 204.282 Bytes. Sie zeigt zwei echte Karteninstanzen mit Prozentfeld, Lamellenneigung, Favoriten und Fensterkontakt.
