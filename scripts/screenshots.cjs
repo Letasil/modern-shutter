@@ -6,7 +6,7 @@ const fs = require("node:fs");
  try {
   const page = await browser.newPage();
   await page.setViewport({width:516,height:900,deviceScaleFactor:1.5});
-  await page.setContent('<meta charset="utf-8"><style>*{box-sizing:border-box}body{margin:0;font:16px Arial,sans-serif}#frame{padding:20px;background:linear-gradient(140deg,#d9eae2,#f0eddc);--primary-text-color:#19332c;--secondary-text-color:#4f665c;--card-background-color:#f5faf6;color:var(--primary-text-color)}#frame.dark{color-scheme:dark;background:linear-gradient(130deg,#1c3733,#131e27);--primary-text-color:#edf7f1;--secondary-text-color:#c1d6cb;--card-background-color:#243531;--msc-accent:#80c4a5}modern-shutter-editor{background:var(--card-background-color);padding:14px;border-radius:16px}</style><div id="frame"></div>');
+  await page.setContent('<meta charset="utf-8"><style>*{box-sizing:border-box}body{margin:0;font:16px Arial,sans-serif}#frame{padding:20px;background:linear-gradient(140deg,#dce2ed,#eeeef3);--primary-text-color:#252b35;--secondary-text-color:#4f665c;--card-background-color:#f5f7fb;color:var(--primary-text-color)}#frame.dark{color-scheme:dark;background:linear-gradient(130deg,#252d39,#131e27);--primary-text-color:#edf7f1;--secondary-text-color:#c1d6cb;--card-background-color:#1c2128;--msc-accent:#89b7eb}modern-shutter-editor{background:var(--card-background-color);padding:14px;border-radius:16px}</style><div id="frame"></div>');
   await page.evaluate(paths=>{
     customElements.define("ha-icon",class extends HTMLElement{
       static get observedAttributes(){return ["icon"]}

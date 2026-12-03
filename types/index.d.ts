@@ -1,6 +1,6 @@
 export interface ModernShutterCardConfig {
   type: "custom:modern-shutter";
-  entity: `cover.${string}`;
+  entity?: `cover.${string}`;
   backgroundImage?: string;
   name?: string;
   icon?: string;
@@ -18,9 +18,30 @@ type Schedule = Partial<Record<`${Side}Mode`, TravelMode> & Record<`${Side}Axes`
 export interface ShutterRules extends Schedule {
   schema?: 1; enabled?: boolean; days?: number[];
   presence?: "always"|"home"|"away"; person?: string; vacation?: string;
-  pause?: "0"|"15"|"30"|"60"|"120"|"240"|"midnight"; holiday?: boolean; holidayEntity?: string;
-  shade?: boolean; shadeMode?: "legacy"|"azimuth"; axes?: SolarAxes;
+  pause?: `${number}`|"midnight"; holiday?: boolean; holidayEntity?: string;
+  shade?: boolean; shadeMode?: "legacy"|"azimuth"|"independent"; axes?: SolarAxes;
   azStart?: number; azEnd?: number; elStart?: number; elEnd?: number;
+  azEntity?: string; elEntity?: string; tempStart?: number; tempEnd?: number;
+  holidayPolicy?: "skip"|"weekday"|"weekend"|"custom"; holidayOpenTime?: string; holidayCloseTime?: string; holidayShade?: boolean;
   tempEntity?: string; tempLimit?: number; luxEntity?: string; luxLimit?: number; altitude?: number;
   target?: number; shadeExit?: "hold"|"position"; exitPosition?: number;
+}
+
+export type CoverStyle = "auto"|"shutter"|"curtain"|"curtain_left"|"curtain_right"|"roller"|"venetian";
+export interface CoverOptions {
+  entity?: `cover.${string}`;
+  name?: string;
+  cover_type?: CoverStyle;
+  invert_position?: boolean;
+  window_sensor?: `binary_sensor.${string}`;
+  block_close_if_open?: boolean;
+}
+type Colours = Partial<Record<`${"frame_color"|"slats_color"|"fabric_color"}${""|"_light"|"_dark"}`,string>>;
+export interface ModernShutterCardConfig extends CoverOptions, Colours {
+  title?: string; entities?: Array<CoverOptions | `cover.${string}`>;
+  labels?: boolean; buttons_position?: "auto"|"left"|"right"; compact?: boolean;
+  window_background?: string; weather_entity?: `weather.${string}`; animate_background?: boolean;
+  show_group_controls?: boolean; show_window_grid?: boolean; show_percentage?: boolean;
+  show_presets?: boolean; show_tilt?: boolean|"auto"; rtl?: boolean|"auto";
+  presets?: Array<{label?:string;position:number}>;
 }

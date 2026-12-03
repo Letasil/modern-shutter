@@ -15,6 +15,8 @@ jobs:
         with:
           node-version: '22'
       - run: npm run build && npm test && git diff --exit-code -- dist hacs.json
+      - name: Lint source and assembled browser module
+        run: npx --yes --package eslint@9.39.1 eslint src editor scripts tests dist
       - name: Check public configuration types
         run: npx --yes --package typescript@5.9.3 tsc --strict --noEmit types/index.d.ts
       - name: Exercise shipped card and editor in Chromium

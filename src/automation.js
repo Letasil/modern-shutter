@@ -16,8 +16,14 @@ export function compile(cover, options, t) {
   requireValue(Array.isArray(r.days) && r.days.every(d => Number.isInteger(d) && d >= 0 && d <= 6), "days");
   const triggers = [], choices = [];
   const template = expr => "{{ " + expr + " }}";
-  const gate = [r.enabled ? "true" : "false", "has_value(" + c + ")", "now().weekday() in [" + r.days.join(",") + "]"];
-  if (r.holiday) gate.push("is_state(" + entity(r.holidayEntity, ["binary_sensor"], "holidayEntity") + ", 'off')");
+  const days = "[" + r.days.join(",") + "]";
+  const weekday = "now().weekday()";
+  const holiday = r.holiday && r.holidayEntity ? "("+weekday+" < 5 and is_state("+entity(r.holidayEntity,["binary_sensor"],"holidayEntity")+", 'on'))" : "false";
+  requireValue(["skip","weekday","weekend","custom"].includes(r.holidayPolicy),"holidayPolicy");
+  const regular = weekday+" in "+days;
+  const holidayDay = {skip:"false",weekday:regular,weekend:"(5 in "+days+" or 6 in "+days+")",custom:"true"}[r.holidayPolicy];
+  const gate = [r.enabled ? "true" : "false", "has_value(" + c + ")", "("+holidayDay+" if "+holiday+" else "+regular+")"];
+  if (r.holiday && r.holidayEntity && r.holidayPolicy === "skip") gate.push("not is_state('"+r.holidayEntity+"', 'on')");
   if (r.vacation) gate.push("is_state(" + entity(r.vacation, ["input_boolean","binary_sensor"], "vacation") + ", 'off')");
   requireValue(["always","home","away"].includes(r.presence), "presence");
   if (r.presence !== "always") {
@@ -56,6 +62,13 @@ export function compile(cover, options, t) {
     const isOpen = side === "open", mode = r[side+"Mode"], checks = [];
     const sign = isOpen ? ">=" : "<=";
     requireValue(["off","time","sun","reverseSun","angle","lux","hybrid","solar","timeSolar"].includes(mode), side+"Mode");
+    if (r.holiday && r.holidayEntity && r.holidayPolicy === "custom") {
+      const time = r[isOpen ? "holidayOpenTime" : "holidayCloseTime"];
+      requireValue(/^([01]\d|2[0-3]):[0-5]\d$/.test(time),side+"Time");
+      triggers.push({trigger:"time",at:time+":00",id:side+"_holiday"});
+      addChoice(side+"_holiday",[holiday],isOpen ? "open_cover" : "close_cover");
+      checks.push("not "+holiday);
+    }
     if (mode === "off") continue;
     if (["time","hybrid","timeSolar"].includes(mode)) {
       const helper = r[side+"Clock"];
@@ -99,28 +112,55 @@ export function compile(cover, options, t) {
     for (const choice of choices) choice.sequence.push(mark(false));
   }
   if (r.shade) {
-    const temp = entity(r.tempEntity,["sensor","weather"],"tempEntity");
-    const weather = r.tempEntity.startsWith("weather.");
-    const raw = weather ? "state_attr("+temp+",'temperature')" : "states("+temp+")";
-    const unit = "state_attr("+temp+",'"+(weather?"temperature_unit":"unit_of_measurement")+"')";
-    const value = "(("+raw+"|float(0) - 32) * 5/9 if "+unit+" == '°F' else "+raw+")";
-    const conditions = ["has_value("+temp+")","is_number("+raw+")", compare(value,">",number(r.tempLimit,-80,80,"tempLimit"))];
-    requireValue(["azimuth","legacy"].includes(r.shadeMode), "shadeMode");
+    requireValue(["azimuth","legacy","independent"].includes(r.shadeMode),"shadeMode");
+    requireValue(["hold","position"].includes(r.shadeExit),"shadeExit");
+    const conditions = [], exits = [];
     let outside;
-    if (r.shadeMode === "legacy") {
+    const independent = r.shadeMode === "independent";
+    if (r.tempEntity || r.shadeMode === "legacy") {
+      const temp = entity(r.tempEntity,["sensor","weather"],"tempEntity");
+      const weather = r.tempEntity.startsWith("weather.");
+      const raw = weather ? "state_attr("+temp+",'temperature')" : "states("+temp+")";
+      const unit = "state_attr("+temp+",'"+(weather?"temperature_unit":"unit_of_measurement")+"')";
+      const value = "(("+raw+"|float(0) - 32) * 5/9 if "+unit+" == '°F' else "+raw+")";
+      const valid = "has_value("+temp+") and is_number("+raw+")";
+      if (independent) {
+        const lo = number(r.tempStart,-80,80,"tempStart"), hi = number(r.tempEnd,-80,80,"tempEnd");
+        requireValue(lo < hi,"tempEnd");
+        const match = "("+lo+" <= ("+value+"|float(0)) <= "+hi+")";
+        conditions.push("("+valid+" and "+match+")"); exits.push("("+valid+" and not "+match+")");
+      } else conditions.push(valid,compare(value,">",number(r.tempLimit,-80,80,"tempLimit")));
+    }
+    if (independent) {
+      for (const axis of ["az","el"]) {
+        const id = r[axis+"Entity"];
+        if (!id) continue;
+        const isAz = axis === "az", name = isAz ? "azimuth" : "elevation";
+        const source = entity(id,["sun","sensor"],axis+"Entity");
+        const raw = id.startsWith("sun.") ? "state_attr("+source+",'"+name+"')" : "states("+source+")";
+        const low=isAz?0:-90, high=isAz?360:90;
+        let a=number(r[axis+"Start"],low,high,axis+"Start"), b=number(r[axis+"End"],low,high,axis+"End");
+        if(isAz){a%=360;b%=360;}
+        requireValue(isAz?a!==b:a<b,axis+"End");
+        const n="(("+raw+"|float(0))"+(isAz?" % 360":"")+")";
+        const valid="has_value("+source+") and is_number("+raw+") and "+low+" <= ("+raw+"|float(0)) <= "+high;
+        const match="("+n+" >= "+a+(a<b?" and ":" or ")+n+" <= "+b+")";
+        conditions.push("("+valid+" and "+match+")"); exits.push("("+valid+" and not "+match+")");
+      }
+      outside="("+exits.join(" or ")+") and not ("+conditions.join(" or ")+")";
+      if (!conditions.length) outside="false";
+    } else if (r.shadeMode === "legacy") {
       conditions.push(compare("states("+entity(r.luxEntity,["sensor"],"luxEntity")+")",">",number(r.luxLimit,0,1000000,"luxLimit")),
         compare(solar,">",number(r.altitude,-12,90,"altitude")));
     } else {
-      requireValue(["hold","position"].includes(r.shadeExit), "shadeExit");
-      const range = solarRange();
-      conditions.push(range.entry);
-      outside = range.exit;
+      const range=solarRange(); conditions.push(range.entry);outside=range.exit;
     }
-    const shadeCondition = conditions.join(" and ");
+    const shadeCondition = "("+(conditions.join(independent?" or ":" and ")||"false")+")";
+    const holidayShade = r.holidayPolicy === "custom" && !r.holidayShade ? "not "+holiday : "true";
     triggers.push({trigger:"template",value_template:template(shadeCondition),id:"shade"});
     const target = number(r.target,0,100,"target");
     requireValue(Number.isInteger(target),"target");
-    addChoice("shade", [shadeCondition,...(tracked ? ["is_state('"+marker+"','off')"] : [])], "set_cover_position", {position:target});
+    addChoice("shade", [holidayShade,shadeCondition,...(tracked ? ["is_state('"+marker+"','off')"] : [])], "set_cover_position", {position:target});
     if (tracked) {
       choices.at(-1).sequence.push(mark(true));
       const position = number(r.exitPosition,0,100,"exitPosition");
@@ -131,13 +171,13 @@ export function compile(cover, options, t) {
       }
       exitAllowed = "(trigger.id == 'shade_end' and "+pendingOutside+")";
       choices.push({conditions:template(exitAllowed),sequence:[
-        {if:[{condition:"template",value_template:template(gate.join(" and "))}],
+        {if:[{condition:"template",value_template:template([...gate,holidayShade].join(" and "))}],
           then:[{action:"cover.set_cover_position",target:{entity_id:cover},data:{position}}]},
         mark(false)
       ]});
     }
   }
-  requireValue(["0","15","30","60","120","240","midnight"].includes(r.pause), "pause");
+  requireValue((r.pause === "midnight" || /^\d{1,4}$/.test(r.pause) && +r.pause <= 1440), "pause");
   const manual = "trigger.id in ['manual','motion']";
   if (r.pause !== "0") {
     triggers.push({trigger:"event",event_type:"call_service",event_data:{domain:"cover"},id:"manual"},

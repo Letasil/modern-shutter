@@ -136,3 +136,21 @@ test("elevation bounds are strict in configuration and inclusive in operation",(
   for(const values of [{elStart:15,elEnd:15},{elStart:45,elEnd:15},{elStart:-91},{elEnd:91}])assert.throws(()=>build({...rule,...values}));
   assert.doesNotThrow(()=>build({...rule,elStart:-90,elEnd:90,azStart:0,azEnd:0}));
 });
+
+test("independent shading compiles every nonempty subset of three optional inputs",()=>{
+  for(let mask=0;mask<8;mask++){
+    const a=build({shade:true,shadeMode:"independent",shadeExit:"position",
+      azEntity:mask&1?"sensor.az":"",elEntity:mask&2?"sensor.el":"",tempEntity:mask&4?"sensor.temp":""});
+    const expr=a.triggers.find(x=>x.id==="shade").value_template;
+    for(const [i,name] of ["sensor.az","sensor.el","sensor.temp"].entries())assert.equal(expr.includes(name),!!(mask&(1<<i)));
+    if(!mask)assert.match(expr,/false/);
+    const end=a.actions[0].choose.find(x=>x.conditions.includes("shade_end"));
+    assert.equal(end.sequence[1].action,"input_boolean.turn_off");
+  }
+});
+test("custom weekday holiday has separate trips and a shading gate",()=>{
+  const a=build({holiday:true,holidayEntity:"binary_sensor.holiday",holidayPolicy:"custom",holidayShade:false,shade:true,shadeMode:"independent",azEntity:"sun.sun",pause:"47"});
+  assert.deepEqual(a.triggers.filter(x=>x.id.endsWith("_holiday")).map(x=>x.at),["21:00:00","09:00:00"]);
+  assert.match(a.actions[0].choose.find(x=>x.conditions.includes("== 'shade'")).conditions,/weekday\(\) < 5/);
+  assert.throws(()=>build({shade:true,shadeMode:"independent",tempEntity:"sensor.t",tempStart:30,tempEnd:20}));
+});
