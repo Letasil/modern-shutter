@@ -50,5 +50,25 @@ const fs = require("node:fs");
     frame.replaceChildren(card,preview);
   });
   await frame.screenshot({path:folder+"/columns-preview.png"});
+  await page.setViewport({width:1280,height:640,deviceScaleFactor:1});
+  await page.evaluate(()=>{
+    document.body.style.margin="0";
+    const frame=document.querySelector("#frame");
+    frame.style.cssText="box-sizing:border-box;width:1280px;height:640px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;align-items:center;padding:24px 80px;gap:40px";
+    frame.className="dark";
+    const second=document.createElement("modern-shutter");
+    const id="cover.jalousie",sensor="binary_sensor.fenster";
+    second.setConfig({entity:id,name:"Jalousie",icon:"mdi:window-shutter",window_sensor:sensor,show_presets:true,cover_type:"venetian"});
+    second.hass={language:"de",states:{[id]:{entity_id:id,state:"open",attributes:{current_position:35,current_tilt_position:70,supported_features:143}},[sensor]:{entity_id:sensor,state:"on",attributes:{}}}};
+    frame.replaceChildren(card,second);
+    for(const element of [card,second]){
+      const rect=element.getBoundingClientRect();
+      if(rect.top<0||rect.bottom>640)throw Error("Preview crop");
+    }
+  });
+  const preview=folder+"/github-preview.png";
+  await page.screenshot({path:preview});
+  const data=fs.readFileSync(preview);
+  if(data.length>=1000000||data.readUInt32BE(16)!==1280||data.readUInt32BE(20)!==640)throw Error("Preview dimensions or size");
  } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

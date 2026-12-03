@@ -9,7 +9,7 @@ function field(hass, parent, model, key, spec, onChange) {
   const [kind, ...args] = spec;
   if (["number","time","steps"].includes(kind)) {
     const input = document.createElement("input"), readout = document.createElement("bdi");
-    input.type = "range"; input.setAttribute("aria-label",t(key));
+    input.type = "range";input.title=t(key); input.setAttribute("aria-label",t(key));
     let decode;
     if (kind === "time") {
       const [hours,minutes] = model[key].split(":").map(Number);
@@ -18,10 +18,12 @@ function field(hass, parent, model, key, spec, onChange) {
     } else if (kind === "steps") {
       input.min=0; input.max=args.length-1; input.value=args.indexOf(model[key]); decode=n=>args[n];
     } else {
-      [input.min,input.max,input.step]=args; input.value=model[key]; decode=n=>n;
+      [input.min,input.max,input.step]=args; input.value=key==="pause" && model[key]==="midnight"?1440:model[key]; decode=n=>n;
     }
     const update=()=>{const v=decode(input.valueAsNumber);readout.textContent=kind==="steps"?t(v):v;input.setAttribute("aria-valuetext",readout.textContent);};
-    update(); input.oninput=update;input.onchange=()=>{update();onChange(key,decode(input.valueAsNumber));};
+    update();
+    if(key==="pause" && model[key]==="midnight"){readout.textContent=t("midnight");input.setAttribute("aria-valuetext",readout.textContent);}
+    input.oninput=update;input.onchange=()=>{update();onChange(key,decode(input.valueAsNumber));};
     caption.append(" ",readout);label.append(input);parent.append(label);return;
   }
   const picker = kind === "entity" && customElements.get("ha-entity-picker");
@@ -70,10 +72,10 @@ function rangePair(parent, rules, prefix, axis, t) {
     el.title=t(axis+(i?"End":"Start"));el.setAttribute("aria-label",el.title);track.append(el);return el;
   });
   const refresh=()=>{
-    caption.textContent=keys.map((key,i)=>t(axis+(i?"End":"Start"))+" "+rules[key]+(axis==="temp"?" °C":"°")).join("  ·  ");
+    caption.textContent=keys.map((key,i)=>t(axis+(i?"End":"Start"))+" "+rules[key]+t(axis==="temp"?"celsiusUnit":"angleUnit")).join("  ·  ");
     const [a,b]=handles.map(h=>h.valueAsNumber);
     handles[1].setCustomValidity((axis==="az"?a%360===b%360:a>=b)?t("invalid"):"");
-    handles.forEach((h,i)=>h.setAttribute("aria-valuetext",rules[keys[i]]+(axis==="temp"?" °C":"°")));
+    handles.forEach((h,i)=>h.setAttribute("aria-valuetext",rules[keys[i]]+t(axis==="temp"?"celsiusUnit":"angleUnit")));
   };
   handles.forEach((el,i)=>el.oninput=()=>{rules[keys[i]]=el.valueAsNumber;refresh();});
   refresh();
@@ -169,7 +171,7 @@ class ShutterRules extends HTMLElement {
     const days = document.createElement("div"); days.className = "days";
     for (let i=0;i<7;i++) {
       const button = document.createElement("button");
-      button.type = "button"; button.textContent = t("day"+i);
+      button.type = "button";button.title=t("day"+i); button.textContent = t("day"+i);
       button.setAttribute("aria-pressed",r.days.includes(i));
       button.onclick = () => {
         r.days = r.days.includes(i) ? r.days.filter(d=>d!==i) : [...r.days,i].sort();
@@ -193,10 +195,7 @@ class ShutterRules extends HTMLElement {
     r.pauseOn=r.pause!=="0";
     add("pauseOn","checkbox");
     delete r.pauseOn;
-    if(r.pause!=="0"){
-      if(r.pause==="midnight") add("pause","steps","30","midnight");
-      else add("pause","number",1,1440,1);
-    }
+    if(r.pause!=="0")add("pause","number",1,1440,1);
     section("shading");
     add("shade","checkbox");
     if (r.shade) {
@@ -221,7 +220,7 @@ class ShutterRules extends HTMLElement {
     }
     }
     const submit = document.createElement("button"); submit.className = "apply";
-    submit.textContent = t("apply"); group.append(submit);
+    submit.title=t("apply");submit.textContent = t("apply"); group.append(submit);
     form.onsubmit = e => {e.preventDefault(); this.save(form);};
   }
 }

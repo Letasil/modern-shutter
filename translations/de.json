@@ -182,5 +182,8 @@
   "slats_color_light": "Lamellenfarbe · Helles Design",
   "slats_color_dark": "Lamellenfarbe · Dunkles Design",
   "fabric_color_light": "Behangfarbe · Helles Design",
-  "fabric_color_dark": "Behangfarbe · Dunkles Design"
+  "fabric_color_dark": "Behangfarbe · Dunkles Design",
+  "windowOpen": "Fenster offen",
+  "angleUnit": "°",
+  "celsiusUnit": " °C"
 }

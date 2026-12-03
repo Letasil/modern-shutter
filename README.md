@@ -26,7 +26,7 @@ Unter der Uhr lassen sich für einen Feiertagssensor (`on` bedeutet Feiertag) vi
 
 ## Behangtypen, Gruppen und Darstellung
 
-Im Karteneditor lassen sich Fahrbutton-Beschriftungen, Hintergrund, Favoriten, Farben und Behangtyp einstellen. Die Farbeinstellungen für Lamellen, Stoff und Rahmen sind für das helle und das dunkle Theme getrennt. Das Prozentfeld unter der Grafik zeigt während des Ziehens die Zielposition vergrößert. Erst das Loslassen sendet einen Fahrbefehl. Die Sprache folgt Home Assistant.
+Im Karteneditor lassen sich Fahrbutton-Beschriftungen, Hintergrund, Favoriten, Farben und Behangtyp einstellen. Die Farbeinstellungen für Lamellen, Stoff und Rahmen sind für das helle und das dunkle Theme getrennt. Der Prozentwert sitzt zentriert unter dem kleinen Icon im Kartenkopf. Beim Ziehen wächst die Anzeige um ihren Mittelpunkt. Beim Loslassen erhält sie sofort wieder ihre normale Größe. Erst das Loslassen sendet einen Fahrbefehl. Die Sprache folgt Home Assistant.
 
 ```yaml
 type: custom:modern-shutter
@@ -61,6 +61,8 @@ presets:
 Funktionsreferenz für die Behangtypen und die Gruppensteuerung ist die [Modern Shutter Card von Oren Sharon](https://github.com/sharonoren1/modern-shutter-card). Die Kartenkennung dieses Projekts bleibt `custom:modern-shutter`.
 
 ## So sieht die Karte aus
+
+![Rollladen und Jalousie mit Prozentanzeige unter dem jeweiligen Icon, Positionsfavoriten und Fensterkontakt](docs/screenshots/github-preview.png)
 
 Die Browser-Screenshots zeigen die Karte und ihren Editor mit Beispieldaten. Im Wohnzimmer ist der Rollladen zu 65 % geöffnet. Die Entitätsfelder nutzen in dieser Vorschau die integrierte Listenansicht. In Home Assistant können Auswahlfelder und Farben je nach Frontend und Theme anders aussehen.
 
@@ -150,7 +152,7 @@ showAuto: true
 
 Im Kartenkatalog verwendet die Vorschau bevorzugt einen verfügbaren Antrieb mit Positionswert. Ohne ausgewählte Entität erscheint eine gekennzeichnete Beispielansicht. Die Bedienelemente passen sich der Breite ihrer jeweiligen Karte an. Die Uhr unten rechts öffnet **Fahrzeiten**, das Zahnrad daneben die **Einstellungen**. Beide Menüs sind auch im visuellen Karteneditor erreichbar. Die Oberfläche folgt der Home-Assistant-Sprache. Bei Fahrbefehlen und beim Öffnen der Menüs sendet die Karte automatisch haptisches Feedback an unterstützte Companion-Geräte.
 
-Die Grafik in der Mitte zeigt die Öffnung des Rollladens. Per Maus oder Finger den Behang nach oben oder unten ziehen. Während des Ziehens zeigt die Grafik das Ziel in Prozent. Erst beim Loslassen sendet sie einen Positionsbefehl. **0 % ist geschlossen, 100 % ist vollständig geöffnet.** Mit der Tastatur ändern Pfeil hoch/runter den Wert um einen Prozentpunkt, Bild hoch/runter um zehn. Pos1 und Ende wählen die Endlagen.
+Die Grafik in der Mitte zeigt die Öffnung des Rollladens. Per Maus oder Finger den Behang nach oben oder unten ziehen. Während des Ziehens zeigt das Prozentfeld unter dem kleinen Icon den Zielwert. Erst beim Loslassen sendet sie einen Positionsbefehl. **0 % ist geschlossen, 100 % ist vollständig geöffnet.** Mit der Tastatur ändern Pfeil hoch/runter den Wert um einen Prozentpunkt, Bild hoch/runter um zehn. Pos1 und Ende wählen die Endlagen.
 
 Uhr und Zahnrad liegen nebeneinander unten rechts in der Bedienleiste. Die **Uhr** öffnet Fahrzeiten, Öffnungs- und Schließregeln sowie Wochentage und Feiertage. Das **Zahnrad** öffnet verfügbare Messwerte, Anwesenheit, Ferien, manuelle Pause und Beschattung. Beide Dialoge bieten den Automatikschalter und speichern über **Regeln in Home Assistant speichern**. Dafür sind Administratorrechte erforderlich. Im visuellen Dashboard-Editor bleiben Entitäten, Name, Icon und das vollständige Regelformular erreichbar.
 

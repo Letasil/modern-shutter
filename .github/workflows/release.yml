@@ -19,10 +19,17 @@ jobs:
         run: npx --yes --package eslint@9.39.1 eslint src editor scripts tests dist
       - name: Check public configuration types
         run: npx --yes --package typescript@5.9.3 tsc --strict --noEmit types/index.d.ts
+      - name: Emit TypeScript build and bundle with Rollup
+        run: |
+          npx --yes --package typescript@5.9.3 tsc --allowJs --target ES2022 --module ES2022 --outDir "$RUNNER_TEMP/msc-ts" dist/modern-shutter.js
+          npx --yes --package rollup@4.53.3 rollup "$RUNNER_TEMP/msc-ts/modern-shutter.js" --format es --file "$RUNNER_TEMP/modern-shutter-rollup.js"
+      - name: Check HACS plugin layout
+        run: node --input-type=module -e 'import fs from "node:fs";const m=JSON.parse(fs.readFileSync("hacs.json"));if(m.filename!==process.env.GITHUB_REPOSITORY.split("/")[1]+".js" || !fs.existsSync("dist/"+m.filename) || !m.homeassistant)process.exit(1)'
       - name: Exercise shipped card and editor in Chromium
         run: |
           npm install --prefix "$RUNNER_TEMP/msc-browser" puppeteer-core@24.31.0
           NODE_PATH="$RUNNER_TEMP/msc-browser/node_modules" node scripts/check-browser.cjs
+          MSC_TEST_MODULE="$RUNNER_TEMP/modern-shutter-rollup.js" NODE_PATH="$RUNNER_TEMP/msc-browser/node_modules" node scripts/check-browser.cjs
       - name: Validate generated rules with Home Assistant Core
         run: |
           node scripts/check-ha.mjs "$RUNNER_TEMP/msc-config"

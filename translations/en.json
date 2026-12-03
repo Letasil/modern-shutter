@@ -182,5 +182,8 @@
   "slats_color_light": "Slat colour · Light theme",
   "slats_color_dark": "Slat colour · Dark theme",
   "fabric_color_light": "Fabric colour · Light theme",
-  "fabric_color_dark": "Fabric colour · Dark theme"
+  "fabric_color_dark": "Fabric colour · Dark theme",
+  "windowOpen": "Window open",
+  "angleUnit": "°",
+  "celsiusUnit": " °C"
 }

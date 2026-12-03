@@ -182,5 +182,8 @@
   "slats_color_light": "Çıta rengi · Açık tema",
   "slats_color_dark": "Çıta rengi · Koyu tema",
   "fabric_color_light": "Kumaş rengi · Açık tema",
-  "fabric_color_dark": "Kumaş rengi · Koyu tema"
+  "fabric_color_dark": "Kumaş rengi · Koyu tema",
+  "windowOpen": "Pencere açık",
+  "angleUnit": "°",
+  "celsiusUnit": " °C"
 }

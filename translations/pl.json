@@ -182,5 +182,8 @@
   "slats_color_light": "Kolor lameli · Jasny motyw",
   "slats_color_dark": "Kolor lameli · Ciemny motyw",
   "fabric_color_light": "Kolor tkaniny · Jasny motyw",
-  "fabric_color_dark": "Kolor tkaniny · Ciemny motyw"
+  "fabric_color_dark": "Kolor tkaniny · Ciemny motyw",
+  "windowOpen": "Otwarte okno",
+  "angleUnit": "°",
+  "celsiusUnit": " °C"
 }

@@ -182,5 +182,8 @@
   "slats_color_light": "Couleur des lames · Thème clair",
   "slats_color_dark": "Couleur des lames · Thème sombre",
   "fabric_color_light": "Couleur du tissu · Thème clair",
-  "fabric_color_dark": "Couleur du tissu · Thème sombre"
+  "fabric_color_dark": "Couleur du tissu · Thème sombre",
+  "windowOpen": "Fenêtre ouverte",
+  "angleUnit": "°",
+  "celsiusUnit": " °C"
 }

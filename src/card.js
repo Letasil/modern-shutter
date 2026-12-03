@@ -32,7 +32,11 @@ class ModernShutterCard extends HTMLElement {
       if(entities.length>1 && c.show_group_controls!==false){
         for(const [key,svc] of [["open","open_cover"],["stop","stop_cover"],["close","close_cover"]]){
           const button=document.createElement("button");
-          button.textContent=t(key);button.title=t("group")+" · "+t(key);button.dataset.action=svc;
+          const icon=document.createElement("ha-icon");
+          icon.setAttribute("icon","mdi:"+({open:"chevron-up",stop:"stop",close:"chevron-down"})[key]);
+          button.append(icon);
+          if(c.labels!==false)button.append(document.createTextNode(t(key)));
+          button.title=t("group")+" · "+t(key);button.setAttribute("aria-label",button.title);button.dataset.action=svc;
           button.onclick=()=>{for(const child of members.children)child.shadowRoot.querySelector('[data-svc="'+svc+'"]')?.click();};
           root.querySelector(".group-actions").append(button);
         }
@@ -62,11 +66,11 @@ class ModernShutterCard extends HTMLElement {
   build(t) {
     const root = this.shadowRoot;
     this.drag = null;
-    root.innerHTML = `<style>${styles}</style><ha-card><img class="backdrop-image" alt="" hidden><main><header><div class="icon-reading"><ha-icon></ha-icon></div><h2></h2>
+    root.innerHTML = `<style>${styles}</style><ha-card><img class="backdrop-image" alt="" hidden><main><header><div class="icon-reading"><ha-icon></ha-icon><bdi class="amount"></bdi></div><h2></h2><span class="window-status" hidden></span>
       </header>
-      <div class="stage"><div class="shutter" role="slider" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(t("position"))}"><div class="roller-head"></div><div class="slats"></div></div><bdi class="amount"></bdi></div><div class="extras"></div>
+      <div class="stage"><div class="shutter" role="slider" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(t("position"))}"><div class="roller-head"></div><div class="slats"></div></div></div><div class="extras"></div>
       <div class="state"></div><output role="status"></output><div class="controls">${[["open","chevron-up","open_cover"],["stop","stop","stop_cover"],["close","chevron-down","close_cover"]].map(([key,icon,svc])=>`<button data-svc="${svc}" title="${esc(t(key))}" aria-label="${esc(t(key))}"><ha-icon icon="mdi:${icon}"></ha-icon>${this.config.labels===false?"":esc(t(key))}</button>`).join("")}<div class="menu-tools">${[["schedule","clock-outline"],["settings","cog-outline"]].map(([key,icon])=>`<button class="tool" data-menu="${key}" aria-label="${esc(t(key))}" title="${esc(t(key))}"><ha-icon aria-hidden="true" icon="mdi:${icon}"></ha-icon></button>`).join("")}</div></div></main></ha-card>
-      <dialog><header><h2></h2><button class="tool" aria-label="${esc(t("dismiss"))}"><ha-icon icon="mdi:close"></ha-icon></button></header><div class="metrics"></div><section></section></dialog>`;
+      <dialog><header><h2></h2><button class="tool" title="${esc(t("dismiss"))}" aria-label="${esc(t("dismiss"))}"><ha-icon icon="mdi:close"></ha-icon></button></header><div class="metrics"></div><section></section></dialog>`;
     const c=this.config, extras=root.querySelector(".extras");
     if (c.show_presets || (c.presets && c.show_presets!==false)){
       for(const preset of c.presets || [0,15,50,100].map(position=>({position}))){
@@ -125,7 +129,7 @@ class ModernShutterCard extends HTMLElement {
   }
   paint(value) {
     const graphic=this.shadowRoot.querySelector(".shutter");
-    graphic.parentElement.classList.toggle("dragging",!!this.drag);
+    graphic.closest("main").classList.toggle("dragging",!!this.drag);
     graphic.toggleAttribute("data-unknown",value==null);
     graphic.style.setProperty("--opening",(value??50)+"%");
     this.shadowRoot.querySelector(".amount").textContent=value==null?"":new Intl.NumberFormat(this.lang,{style:"percent"}).format(value/100);
@@ -161,7 +165,10 @@ class ModernShutterCard extends HTMLElement {
     const ready=!!state && !["unknown","unavailable"].includes(state.state);
     const caps=a.supported_features||0, enabled=!!(ready && (caps&4));
     const moving=["opening","closing"].includes(state?.state);
-    const locked=c.block_close_if_open && h.states[c.window_sensor]?.state==="on";
+    const windowOpen=h.states[c.window_sensor]?.state==="on";
+    q(".window-status").hidden=!windowOpen;
+    q(".window-status").textContent=windowOpen?t("windowOpen"):"";
+    const locked=c.block_close_if_open && windowOpen;
     for (const [i,btn] of [...root.querySelectorAll("[data-svc]")].entries()){
       const feature=(c.invert_position?[2,8,1]:[1,8,2])[i];
       btn.disabled=!ready || !(caps & feature) || [this.current===100 && !moving,!moving,(this.current===0 && !moving)||locked][i];
@@ -192,9 +199,9 @@ class ModernShutterCard extends HTMLElement {
       if (!source) continue;
       const weather = source.entity_id.startsWith("weather."), sun = source.entity_id === "sun.sun";
       const value = weather ? source.attributes.temperature : sun ? source.attributes.elevation : source.state;
-      const unit = weather ? source.attributes.temperature_unit : sun ? "°" : source.attributes.unit_of_measurement;
+      const unit = weather ? source.attributes.temperature_unit : sun ? t("angleUnit") : source.attributes.unit_of_measurement;
       if(value==null || ["unknown","unavailable",""].includes(String(value)) || ["unknown","unavailable"].includes(source.state)) continue;
-      metrics.push(t(key)+" "+(value ?? "—")+(unit ? " "+unit : ""));
+      metrics.push(t(key)+" "+value+(unit ? " "+unit : ""));
     }
     if (c.showAuto !== false && auto && ["on","off"].includes(auto.state)) metrics.push(t("automatic")+" · "+t(auto?.state === "on" ? "active" : "off"));
     q(".metrics").innerHTML = metrics.map(x=>"<span>"+esc(x)+"</span>").join("");

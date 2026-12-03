@@ -182,5 +182,8 @@
   "slats_color_light": "Lamelkleur · Licht thema",
   "slats_color_dark": "Lamelkleur · Donker thema",
   "fabric_color_light": "Doekkleur · Licht thema",
-  "fabric_color_dark": "Doekkleur · Donker thema"
+  "fabric_color_dark": "Doekkleur · Donker thema",
+  "windowOpen": "Raam open",
+  "angleUnit": "°",
+  "celsiusUnit": " °C"
 }
