@@ -2,7 +2,7 @@
 function field(hass, parent, model, key, spec, onChange) {
   const t = translator(hass);
   const label = document.createElement("label");
-  label.className = "field";
+  label.className = "field"; label.title=t(key);
   const caption = document.createElement("span");
   caption.textContent = t(key);
   label.append(caption);
@@ -66,14 +66,14 @@ function rangePair(parent, rules, prefix, axis, t) {
   box.className="range-pair";track.className="range-track";box.append(caption,track);parent.append(box);
   const keys=["Start","End"].map(end=>prefix ? prefix+axis[0].toUpperCase()+axis.slice(1)+end : axis+end);
   const handles=keys.map((key,i)=>{
-    const el=document.createElement("input");el.type="range";el.min=axis==="az"?0:-90;el.max=axis==="az"?360:90;el.step=0.1;el.value=rules[key];
-    el.setAttribute("aria-label",t(axis+(i?"End":"Start")));track.append(el);return el;
+    const el=document.createElement("input");el.type="range";el.min=axis==="az"?0:axis==="temp"?-80:-90;el.max=axis==="az"?360:axis==="temp"?80:90;el.step=0.1;el.value=rules[key];
+    el.title=t(axis+(i?"End":"Start"));el.setAttribute("aria-label",el.title);track.append(el);return el;
   });
   const refresh=()=>{
-    caption.textContent=keys.map((key,i)=>t(axis+(i?"End":"Start"))+" "+rules[key]+"°").join("  ·  ");
+    caption.textContent=keys.map((key,i)=>t(axis+(i?"End":"Start"))+" "+rules[key]+(axis==="temp"?" °C":"°")).join("  ·  ");
     const [a,b]=handles.map(h=>h.valueAsNumber);
     handles[1].setCustomValidity((axis==="az"?a%360===b%360:a>=b)?t("invalid"):"");
-    handles.forEach((h,i)=>h.setAttribute("aria-valuetext",rules[keys[i]]+"°"));
+    handles.forEach((h,i)=>h.setAttribute("aria-valuetext",rules[keys[i]]+(axis==="temp"?" °C":"°")));
   };
   handles.forEach((el,i)=>el.oninput=()=>{rules[keys[i]]=el.valueAsNumber;refresh();});
   refresh();
@@ -89,7 +89,7 @@ class ShutterRules extends HTMLElement {
     if (!hass.user?.is_admin) { this.message(this.t("admin")); return; }
     try {
       this.original = await this.read();
-      this.rules = normalizeRules(this.original?.variables?.msc_rules);
+      this.rules = normalizeRules(this.original?.variables?.msc_rules || {shadeMode:"independent"});
       this.draw();
     } catch (error) { this.message(this.detail(error)); }
   }
@@ -137,9 +137,9 @@ class ShutterRules extends HTMLElement {
       head.textContent = t(key); group.append(head);
     };
     const add = (key,...spec) => field(this.hass,group,r,key,spec,(k,v) => {
-      r[k] = v;
+      if(k==="pauseOn") r.pause=v?"30":"0"; else r[k] = k==="pause"?String(v):v;
       form.querySelector("output").textContent = "";
-      if (["axes","openAxes","closeAxes","openMode","closeMode","shade","shadeMode","shadeExit","presence","holiday"].includes(k)) this.draw();
+      if (["axes","openAxes","closeAxes","openMode","closeMode","shade","shadeMode","shadeExit","presence","holiday","holidayPolicy","pauseOn","tempEntity","azEntity","elEntity"].includes(k)) this.draw();
     });
     const ranges = prefix => {
       const key=prefix?prefix+"Axes":"axes";
@@ -178,19 +178,33 @@ class ShutterRules extends HTMLElement {
       days.append(button);
     }
     group.append(days);
+    add("holiday","checkbox");
+    if (r.holiday) {
+      add("holidayEntity","entity","binary_sensor");add("holidayPolicy","select","skip","weekday","weekend","custom");
+      if (r.holidayPolicy==="custom") {add("holidayOpenTime","time");add("holidayCloseTime","time");add("holidayShade","checkbox");}
+    }
     }
     if(this.view !== "schedule") {
     section("filters");
-    add("holiday","checkbox");
-    if (r.holiday) add("holidayEntity","entity","binary_sensor");
+
     add("presence","select","always","home","away");
     if (r.presence !== "always") add("person","entity","person","group","binary_sensor");
     add("vacation","entity","input_boolean","binary_sensor");
-    add("pause","steps","0","15","30","60","120","240","midnight");
+    r.pauseOn=r.pause!=="0";
+    add("pauseOn","checkbox");
+    delete r.pauseOn;
+    if(r.pause!=="0"){
+      if(r.pause==="midnight") add("pause","steps","30","midnight");
+      else add("pause","number",1,1440,1);
+    }
     section("shading");
     add("shade","checkbox");
     if (r.shade) {
-      add("shadeMode","select","azimuth","legacy");
+      add("shadeMode","select","independent","azimuth","legacy");
+      if(r.shadeMode==="independent"){
+        for(const axis of ["az","el"]){add(axis+"Entity","entity","sensor","sun");if(r[axis+"Entity"])rangePair(group,r,"",axis,t);}
+        add("tempEntity","entity","sensor","weather");if(r.tempEntity)rangePair(group,r,"","temp",t);
+      }else{
       add("tempEntity","entity","sensor","weather"); add("tempLimit","number",-80,80,0.1);
       if (r.shadeMode === "azimuth") {
         ranges("");
@@ -198,8 +212,9 @@ class ShutterRules extends HTMLElement {
         add("luxEntity","entity","sensor"); add("luxLimit","number",0,1000000,1);
         add("altitude","number",-12,90,0.1);
       }
+      }
       add("target","number",0,100,1);
-      if (r.shadeMode === "azimuth") {
+      if (r.shadeMode !== "legacy") {
         add("shadeExit","select","hold","position");
         if (r.shadeExit === "position") add("exitPosition","number",0,100,1);
       }

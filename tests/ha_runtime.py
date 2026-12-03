@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant, callback
 
 async def exercise():
     source = json.loads(Path("/config/configuration.yaml").read_text())
-    fixtures = {"tracked", "hold", "north","combined","elevation","scheduled_open","scheduled_close"}
+    fixtures = {"independent","tracked", "hold", "north","combined","elevation","scheduled_open","scheduled_close"}
     policies = [p for p in source["automation"] if p["id"] in fixtures]
     with tempfile.TemporaryDirectory() as folder:
         hass = HomeAssistant(folder)
@@ -19,7 +19,7 @@ async def exercise():
             "homeassistant": {"name": "Test", "latitude": 51, "longitude": 10,
                               "elevation": 100, "unit_system": "metric", "time_zone": "Europe/Berlin"},
             "automation": policies,
-            "input_boolean": {f"msc_shade_{i}": {"name": i} for i in ["tracked", "north","combined","elevation"]},
+            "input_boolean": {f"msc_shade_{i}": {"name": i} for i in ["independent","tracked", "north","combined","elevation"]},
         }
         assert await bootstrap.async_from_config_dict(config, hass)
         await hass.async_start()
@@ -74,6 +74,21 @@ async def exercise():
         assert calls["combined"] == calls["elevation"] == [65,90], calls
         assert calls["scheduled_open"] == ["open_cover"], calls
         assert calls["scheduled_close"] == ["close_cover"], calls
+        async def sensor(entity, value):
+            hass.states.async_set("sensor."+entity, str(value))
+            await hass.async_block_till_done()
+        await sensor("band", 15)
+        await sensor("azimuth", 100)
+        await sensor("band", 25)
+        assert calls["independent"] == [65], calls
+        await sensor("azimuth", 180)
+        await sensor("band", 32)
+        await sensor("band", 33)
+        assert calls["independent"] == [65,90], calls
+        await sensor("azimuth", 255)
+        await sensor("azimuth", 190)
+        await sensor("azimuth", "unavailable")
+        assert calls["independent"] == [65,90,65], calls
         await hass.async_stop()
         print("HA runtime checks passed:", calls)
 

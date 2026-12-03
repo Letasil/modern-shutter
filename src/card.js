@@ -17,9 +17,44 @@ class ModernShutterCard extends HTMLElement {
     this.update();
   }
   set hass(value) { this._hass = value; this.update(); }
+  group(h,c,t) {
+    if(!this.built){
+      this.shadowRoot.innerHTML='<style>'+styles+'</style><section class="collection"><h2></h2><div class="group-actions"></div><div class="members"></div></section>';
+      const root=this.shadowRoot, members=root.querySelector(".members");
+      root.querySelector("h2").textContent=c.title || c.name || "";
+      members.classList.toggle("compact",!!c.compact);
+      const {entities,...shared}=c;
+      for(const entry of entities){
+        const child=document.createElement("modern-shutter");
+        child.setConfig({...shared,...(typeof entry==="string"?{entity:entry}:entry)});
+        members.append(child);
+      }
+      if(entities.length>1 && c.show_group_controls!==false){
+        for(const [key,svc] of [["open","open_cover"],["stop","stop_cover"],["close","close_cover"]]){
+          const button=document.createElement("button");
+          button.textContent=t(key);button.title=t("group")+" · "+t(key);button.dataset.action=svc;
+          button.onclick=()=>{for(const child of members.children)child.shadowRoot.querySelector('[data-svc="'+svc+'"]')?.click();};
+          root.querySelector(".group-actions").append(button);
+        }
+      }
+      this.built=true;
+    }
+    const cards=[...this.shadowRoot.querySelectorAll("modern-shutter")];
+    for(const child of cards)child.hass=h;
+    for(const btn of this.shadowRoot.querySelectorAll("[data-action]"))
+      btn.disabled=!cards.some(child=>!child.shadowRoot.querySelector('[data-svc="'+btn.dataset.action+'"]').disabled);
+  }
   async command(service,data={}) {
     const status = this.shadowRoot.querySelector("output");
     status.textContent = "";
+    const c=this.config, locked=c.block_close_if_open && this._hass.states[c.window_sensor]?.state==="on";
+    if(locked && (service==="close_cover" || service==="set_cover_position" && (this.current==null || data.position<this.current))) {
+      status.textContent=translator(this._hass)("protect_window");this.paint(this.current);return;
+    }
+    if(c.invert_position) {
+      if(service==="set_cover_position")data={...data,position:100-data.position};
+      else service=({open_cover:"close_cover",close_cover:"open_cover"})[service] || service;
+    }
     this.feedback("light");
     try { await this._hass.callService("cover",service,{entity_id:this.config.entity,...data}); }
     catch { status.textContent = translator(this._hass)("error"); this.paint(this.current); }
@@ -27,22 +62,22 @@ class ModernShutterCard extends HTMLElement {
   build(t) {
     const root = this.shadowRoot;
     this.drag = null;
-    root.innerHTML = `<style>${styles}</style><ha-card><img class="backdrop-image" alt="" hidden><main><header><div class="icon-reading"><ha-icon></ha-icon><bdi class="amount"></bdi></div><h2></h2>
+    root.innerHTML = `<style>${styles}</style><ha-card><img class="backdrop-image" alt="" hidden><main><header><div class="icon-reading"><ha-icon></ha-icon></div><h2></h2>
       </header>
-      <div class="stage"><div class="shutter" role="slider" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(t("position"))}"><div class="roller-head"></div><div class="slats"></div></div></div>
-      <div class="state"></div><output role="status"></output><div class="controls">${[["open","chevron-up","open_cover"],["stop","stop","stop_cover"],["close","chevron-down","close_cover"]].map(([key,icon,svc])=>`<button data-svc="${svc}"><ha-icon icon="mdi:${icon}"></ha-icon>${esc(t(key))}</button>`).join("")}<div class="menu-tools">${[["schedule","clock-outline"],["settings","cog-outline"]].map(([key,icon])=>`<button class="tool" data-menu="${key}" aria-label="${esc(t(key))}" title="${esc(t(key))}"><ha-icon aria-hidden="true" icon="mdi:${icon}"></ha-icon></button>`).join("")}</div></div></main></ha-card>
+      <div class="stage"><div class="shutter" role="slider" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(t("position"))}"><div class="roller-head"></div><div class="slats"></div></div><bdi class="amount"></bdi></div><div class="extras"></div>
+      <div class="state"></div><output role="status"></output><div class="controls">${[["open","chevron-up","open_cover"],["stop","stop","stop_cover"],["close","chevron-down","close_cover"]].map(([key,icon,svc])=>`<button data-svc="${svc}" title="${esc(t(key))}" aria-label="${esc(t(key))}"><ha-icon icon="mdi:${icon}"></ha-icon>${this.config.labels===false?"":esc(t(key))}</button>`).join("")}<div class="menu-tools">${[["schedule","clock-outline"],["settings","cog-outline"]].map(([key,icon])=>`<button class="tool" data-menu="${key}" aria-label="${esc(t(key))}" title="${esc(t(key))}"><ha-icon aria-hidden="true" icon="mdi:${icon}"></ha-icon></button>`).join("")}</div></div></main></ha-card>
       <dialog><header><h2></h2><button class="tool" aria-label="${esc(t("dismiss"))}"><ha-icon icon="mdi:close"></ha-icon></button></header><div class="metrics"></div><section></section></dialog>`;
-    const image=root.querySelector(".backdrop-image");
-    if (this.config.backgroundImage) {
-      try {
-        const url=new URL(this.config.backgroundImage,document.baseURI);
-        if (["https:","http:"].includes(url.protocol)) {
-          image.onload=()=>{ image.hidden=false; };
-          image.onerror=()=>{ image.hidden=true; };
-          image.src=url.href;
-        }
-      } catch { /* An incomplete URL in the editor keeps the glass background. */ }
+    const c=this.config, extras=root.querySelector(".extras");
+    if (c.show_presets || (c.presets && c.show_presets!==false)){
+      for(const preset of c.presets || [0,15,50,100].map(position=>({position}))){
+        if(!Number.isInteger(preset.position)||preset.position<0||preset.position>100)continue;
+        const btn=document.createElement("button");btn.textContent=preset.label || new Intl.NumberFormat(this._hass.language,{style:"percent"}).format(preset.position/100);
+        btn.title=t("position")+" "+btn.textContent;btn.dataset.preset=preset.position;
+        btn.onclick=()=>this.command("set_cover_position",{position:preset.position});extras.append(btn);
+      }
     }
+    const tilt=document.createElement("input");tilt.type="range";tilt.min=0;tilt.max=100;tilt.className="tilt";tilt.title=t("tilt");tilt.setAttribute("aria-label",t("tilt"));
+    tilt.onchange=()=>this.command("set_cover_tilt_position",{tilt_position:tilt.valueAsNumber});extras.append(tilt);
     for (const btn of root.querySelectorAll("[data-svc]")) btn.onclick=()=>this.command(btn.dataset.svc);
     const dialog=root.querySelector("dialog");
     dialog.querySelector("button").onclick=()=>dialog.close();
@@ -61,7 +96,9 @@ class ModernShutterCard extends HTMLElement {
     const enabled=()=>graphic.getAttribute("aria-disabled")==="false";
     const target=e=>{
       const rect=graphic.getBoundingClientRect();
-      return Math.max(0,Math.min(100,Math.round(100*(rect.bottom-e.clientY)/rect.height)));
+      const x=(e.clientX-rect.left)/rect.width;
+      const ratio=({curtain:Math.abs(2*x-1),curtain_left:1-x,curtain_right:x})[graphic.dataset.type] ?? (rect.bottom-e.clientY)/rect.height;
+      return Math.max(0,Math.min(100,Math.round(100*ratio)));
     };
     graphic.onpointerdown=e=>{
       if(!enabled() || !e.isPrimary || e.button!==0 || this.drag) return;
@@ -88,6 +125,7 @@ class ModernShutterCard extends HTMLElement {
   }
   paint(value) {
     const graphic=this.shadowRoot.querySelector(".shutter");
+    graphic.parentElement.classList.toggle("dragging",!!this.drag);
     graphic.toggleAttribute("data-unknown",value==null);
     graphic.style.setProperty("--opening",(value??50)+"%");
     this.shadowRoot.querySelector(".amount").textContent=value==null?"":new Intl.NumberFormat(this.lang,{style:"percent"}).format(value/100);
@@ -99,6 +137,10 @@ class ModernShutterCard extends HTMLElement {
     const lang = h.locale?.language || h.language;
     const t = translator(h);
     const redraw = !this.built || this.lang !== lang;
+    this.dir=c.rtl===true || (c.rtl!==false && /^(ar|he|fa|ur)/.test(lang))?"rtl":"ltr";
+    if(Array.isArray(c.entities) && c.entities.length){
+      if(redraw)this.built=false;this.lang=lang;this.group(h,c,t);return;
+    }
     if (redraw) { this.build(t); this.lang = lang; }
     const state = h.states[c.entity], a = state?.attributes || {};
     if (validEntity(c.entity,["cover"]) && (redraw || this.registry !== h.entities || (this.autoId && !h.states[this.autoId]))) {
@@ -106,7 +148,7 @@ class ModernShutterCard extends HTMLElement {
       this.registry = h.entities;
     }
     const auto = h.states[this.autoId || ("automation.modern_shutter_"+(c.entity || "").replace(".","_"))];
-    const watched = [state,auto,h.states[c.sunEntity],h.states[c.temperature],h.states[c.illuminance]];
+    const watched = [state,auto,h.states[c.sunEntity],h.states[c.temperature],h.states[c.illuminance],h.states[c.window_sensor],h.states["sun.sun"],h.states[c.weather_entity || (c.window_background==="weather" && Object.keys(h.states).find(id=>id.startsWith("weather.")))],h.themes?.darkMode];
     if (!redraw && this.last && watched.every((value,i)=>value===this.last[i])) return;
     this.last = watched;
     const root = this.shadowRoot, q = selector => root.querySelector(selector);
@@ -115,9 +157,33 @@ class ModernShutterCard extends HTMLElement {
     const sample=!c.entity;
     q(".state").textContent=sample ? t("previewLabel") : state?.state==="open" ? "" : t("state_"+(state?.state || "unavailable"));
     this.current=sample ? 60 : Number.isFinite(a.current_position)?a.current_position:state?.state==="closed"?0:null;
+    if(c.invert_position && this.current!=null)this.current=100-this.current;
     const ready=!!state && !["unknown","unavailable"].includes(state.state);
     const caps=a.supported_features||0, enabled=!!(ready && (caps&4));
-    for (const [i,btn] of [...root.querySelectorAll("[data-svc]")].entries()) btn.disabled=!ready || !(caps & [1,8,2][i]);
+    const moving=["opening","closing"].includes(state?.state);
+    const locked=c.block_close_if_open && h.states[c.window_sensor]?.state==="on";
+    for (const [i,btn] of [...root.querySelectorAll("[data-svc]")].entries()){
+      const feature=(c.invert_position?[2,8,1]:[1,8,2])[i];
+      btn.disabled=!ready || !(caps & feature) || [this.current===100 && !moving,!moving,(this.current===0 && !moving)||locked][i];
+    }
+    const type=coverType(c,a), frame=q(".shutter");frame.dataset.type=type;
+    frame.dataset.grid=String(!!c.show_window_grid);
+    frame.setAttribute("aria-orientation",type.startsWith("curtain")?"horizontal":"vertical");frame.title=t("position");
+    frame.classList.toggle("moving",moving);useColours(frame,c,h.themes?.darkMode ?? matchMedia("(prefers-color-scheme: dark)").matches);
+    const image=q(".backdrop-image"),source=backgroundSource(c,h);
+    if(image.dataset.source!==source){
+      image.dataset.source=source;image.hidden=true;
+      try{const url=new URL(source,document.baseURI);if(source && ["http:","https:"].includes(url.protocol)){
+        image.onload=()=>{image.hidden=false;};image.onerror=()=>{image.hidden=true;};image.src=url.href;
+      }else image.removeAttribute("src");}catch{image.removeAttribute("src");}
+    }
+    image.classList.toggle("animated",c.animate_background!==false && !!c.window_background || c.animate_background===true);
+    q(".amount").hidden=c.show_percentage===false;
+    q(".tilt").hidden=!(ready && (caps&128) && c.show_tilt!==false);
+    q(".tilt").value=a.current_tilt_position??50;
+    frame.style.setProperty("--tilt",String((a.current_tilt_position??50)/100));
+    for(const btn of root.querySelectorAll("[data-preset]"))btn.disabled=!enabled || (locked && (this.current==null || +btn.dataset.preset<this.current));
+    q("main").dataset.side=["left","right"].includes(c.buttons_position)?c.buttons_position:"";
     const graphic=q(".shutter");graphic.tabIndex=enabled?0:-1;graphic.setAttribute("aria-disabled",!enabled);
     if(!enabled)this.drag=null;
     this.paint(this.drag?.value??this.current);
