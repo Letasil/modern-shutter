@@ -157,7 +157,8 @@ export function compile(cover, options, t) {
     }
     const shadeCondition = "("+(conditions.join(independent?" or ":" and ")||"false")+")";
     const holidayShade = r.holidayPolicy === "custom" && !r.holidayShade ? "not "+holiday : "true";
-    triggers.push({trigger:"template",value_template:template(shadeCondition),id:"shade"});
+    for(const entry of independent?conditions:[shadeCondition])
+      triggers.push({trigger:"template",value_template:template(entry),id:"shade"});
     const target = number(r.target,0,100,"target");
     requireValue(Number.isInteger(target),"target");
     addChoice("shade", [holidayShade,shadeCondition,...(tracked ? ["is_state('"+marker+"','off')"] : [])], "set_cover_position", {position:target});
@@ -166,10 +167,23 @@ export function compile(cover, options, t) {
       const position = number(r.exitPosition,0,100,"exitPosition");
       requireValue(Number.isInteger(position),"exitPosition");
       const pendingOutside = "is_state('"+marker+"','on') and has_value("+c+") and "+outside;
-      for (const trigger of [{trigger:"template",value_template:template(pendingOutside)}, {trigger:"homeassistant",event:"start"}]) {
-        triggers.push({...trigger,id:"shade_end"});
+      if(independent){
+        // Each source leaving its own range is an end event. A source already
+        // outside when another source starts shading must not immediately end it.
+        const endTests=[];
+        exits.forEach((exit,index)=>{
+          const id="shade_end_"+index;
+          triggers.push({trigger:"template",value_template:template(exit),id});
+          endTests.push("(trigger.id == '"+id+"' and "+exit+")");
+        });
+        triggers.push({trigger:"homeassistant",event:"start",id:"shade_end"});
+        exitAllowed="(is_state('"+marker+"','on') and has_value("+c+") and ("+
+          ["(trigger.id == 'shade_end' and "+outside+")",...endTests].join(" or ")+"))";
+      }else{
+        for (const trigger of [{trigger:"template",value_template:template(pendingOutside)}, {trigger:"homeassistant",event:"start"}])
+          triggers.push({...trigger,id:"shade_end"});
+        exitAllowed = "(trigger.id == 'shade_end' and "+pendingOutside+")";
       }
-      exitAllowed = "(trigger.id == 'shade_end' and "+pendingOutside+")";
       choices.push({conditions:template(exitAllowed),sequence:[
         {if:[{condition:"template",value_template:template([...gate,holidayShade].join(" and "))}],
           then:[{action:"cover.set_cover_position",target:{entity_id:cover},data:{position}}]},
@@ -195,7 +209,7 @@ export function compile(cover, options, t) {
     choice.sequence.push({delay:{seconds:2}}, {wait_template:template("states("+c+") not in ['opening','closing']"),timeout:"00:03:00",continue_on_timeout:true}, {delay:{seconds:1}});
   }
   const allowed = exitAllowed + " or (" + explicit + ") or (" + physical + ") or (" + gate.join(" and ") +
-    " and not (" + manual + ") and this.attributes.current == 0 and trigger.id not in ['idle','shade_end'])";
+    " and not (" + manual + ") and this.attributes.current == 0 and trigger.id != 'idle' and not trigger.id.startswith('shade_end'))";
   return {alias:t("automationName")+" · "+cover, description:t("managed"),mode:"restart",initial_state:r.enabled,variables:{msc_schema:1,msc_cover:cover,msc_rules:r},
     triggers, conditions:[{condition:"template",value_template:template(allowed)}], actions:choices.length?[{choose:choices}]:[{stop:t("off")}]};
 }

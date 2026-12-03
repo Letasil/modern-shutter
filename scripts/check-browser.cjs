@@ -99,6 +99,26 @@ const puppeteer = require("puppeteer-core");
     assert.equal(extra.image,"https://ha.example/local/test.jpg");assert.equal(extra.haptic,"selection");assert.equal(extra.options.rows,"auto");
     assert.equal(result.target,"85");assert.equal(result.rule.azStart,300);assert.equal(result.rule.azEnd,40);
     assert.equal(result.helper,"msc_shade_office");
+    await page.setViewport({width:1280,height:840});
+    await page.evaluate(()=>{
+      const group=document.createElement("modern-shutter"),calls=[];
+      const h={language:"de",themes:{darkMode:true},states:{
+        "cover.a":{entity_id:"cover.a",state:"open",attributes:{current_position:50,supported_features:143,device_class:"blind"}},
+        "cover.b":{entity_id:"cover.b",state:"closed",attributes:{current_position:0,supported_features:15}},
+        "binary_sensor.window":{state:"on"}},callService:(...args)=>calls.push(args)};
+      group.setConfig({compact:true,labels:false,show_presets:true,slats_color_dark:"#334455",entities:[
+        {entity:"cover.a",window_sensor:"binary_sensor.window",block_close_if_open:true},{entity:"cover.b",cover_type:"curtain_left"}]});
+      document.body.append(group);group.hass=h;
+      const [a,b]=group.shadowRoot.querySelectorAll("modern-shutter");
+      if(a.shadowRoot.querySelector(".tilt").hidden || !b.shadowRoot.querySelector(".tilt").hidden)throw Error("Tilt capabilities");
+      if(a.shadowRoot.querySelector(".shutter").style.getPropertyValue("--slats_color")!=="#334455")throw Error("Dark palette");
+      if(a.shadowRoot.querySelector("[data-svc]").textContent.trim())throw Error("Icon only travel control");
+      group.shadowRoot.querySelector('[data-action="close_cover"]').click();
+      if(calls.length)throw Error("Group guard failed");
+      group.shadowRoot.querySelector('[data-action="open_cover"]').click();
+      if(calls.length!==2)throw Error("Group open");
+      if(b.shadowRoot.querySelector(".shutter").getAttribute("aria-orientation")!=="horizontal")throw Error("Curtain drag axis");
+    });
     console.log("Mobile card, cover commands, shading form, save and editor reload passed");
   } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

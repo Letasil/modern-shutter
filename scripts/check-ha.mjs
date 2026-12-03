@@ -21,6 +21,6 @@ const feature = (id, overrides) => ({
     shadeExit:"position", azStart:140, azEnd:240, target:65, exitPosition:90, pause:"0", ...overrides
   }, k=>k)
 });
-automations.push(feature("combined",{axes:"both"}),feature("elevation",{axes:"el"}),feature("scheduled_open",{shade:false,openMode:"solar",openAxes:"both"}),feature("scheduled_close",{shade:false,closeMode:"timeSolar",closeTime:"00:00",closeAxes:"el"}),feature("tracked",{}),feature("north",{azStart:310,azEnd:45}),
+automations.push(feature("independent",{shadeMode:"independent",tempEntity:"sensor.band",azEntity:"sensor.azimuth",elEntity:"sensor.missing"}),feature("holiday",{holiday:true,holidayEntity:"binary_sensor.holiday",holidayPolicy:"custom",holidayShade:false,shadeMode:"independent"}),feature("combined",{axes:"both"}),feature("elevation",{axes:"el"}),feature("scheduled_open",{shade:false,openMode:"solar",openAxes:"both"}),feature("scheduled_close",{shade:false,closeMode:"timeSolar",closeTime:"00:00",closeAxes:"el"}),feature("tracked",{}),feature("north",{azStart:310,azEnd:45}),
   feature("hold",{shadeExit:"hold"}),feature("reverse",{shade:false,openMode:"reverseSun",closeMode:"reverseSun"}));
 writeFileSync(join(folder,"configuration.yaml"),JSON.stringify({sun:{},automation:automations}),{flag:"wx"});

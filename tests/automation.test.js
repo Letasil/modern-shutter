@@ -141,9 +141,9 @@ test("independent shading compiles every nonempty subset of three optional input
   for(let mask=0;mask<8;mask++){
     const a=build({shade:true,shadeMode:"independent",shadeExit:"position",
       azEntity:mask&1?"sensor.az":"",elEntity:mask&2?"sensor.el":"",tempEntity:mask&4?"sensor.temp":""});
-    const expr=a.triggers.find(x=>x.id==="shade").value_template;
+    const expr=a.triggers.filter(x=>x.id==="shade").map(x=>x.value_template).join(" ");
     for(const [i,name] of ["sensor.az","sensor.el","sensor.temp"].entries())assert.equal(expr.includes(name),!!(mask&(1<<i)));
-    if(!mask)assert.match(expr,/false/);
+    if(!mask)assert.equal(expr,"");
     const end=a.actions[0].choose.find(x=>x.conditions.includes("shade_end"));
     assert.equal(end.sequence[1].action,"input_boolean.turn_off");
   }
