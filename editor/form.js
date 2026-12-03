@@ -9,7 +9,7 @@ function field(hass, parent, model, key, spec, onChange) {
   const [kind, ...args] = spec;
   if (["number","time","steps"].includes(kind)) {
     const input = document.createElement("input"), readout = document.createElement("bdi");
-    input.type = "range"; input.setAttribute("aria-label",t(key));
+    input.type = "range";input.title=t(key); input.setAttribute("aria-label",t(key));
     let decode;
     if (kind === "time") {
       const [hours,minutes] = model[key].split(":").map(Number);
@@ -70,10 +70,10 @@ function rangePair(parent, rules, prefix, axis, t) {
     el.title=t(axis+(i?"End":"Start"));el.setAttribute("aria-label",el.title);track.append(el);return el;
   });
   const refresh=()=>{
-    caption.textContent=keys.map((key,i)=>t(axis+(i?"End":"Start"))+" "+rules[key]+(axis==="temp"?" °C":"°")).join("  ·  ");
+    caption.textContent=keys.map((key,i)=>t(axis+(i?"End":"Start"))+" "+rules[key]+t(axis==="temp"?"celsiusUnit":"angleUnit")).join("  ·  ");
     const [a,b]=handles.map(h=>h.valueAsNumber);
     handles[1].setCustomValidity((axis==="az"?a%360===b%360:a>=b)?t("invalid"):"");
-    handles.forEach((h,i)=>h.setAttribute("aria-valuetext",rules[keys[i]]+(axis==="temp"?" °C":"°")));
+    handles.forEach((h,i)=>h.setAttribute("aria-valuetext",rules[keys[i]]+t(axis==="temp"?"celsiusUnit":"angleUnit")));
   };
   handles.forEach((el,i)=>el.oninput=()=>{rules[keys[i]]=el.valueAsNumber;refresh();});
   refresh();
@@ -169,7 +169,7 @@ class ShutterRules extends HTMLElement {
     const days = document.createElement("div"); days.className = "days";
     for (let i=0;i<7;i++) {
       const button = document.createElement("button");
-      button.type = "button"; button.textContent = t("day"+i);
+      button.type = "button";button.title=t("day"+i); button.textContent = t("day"+i);
       button.setAttribute("aria-pressed",r.days.includes(i));
       button.onclick = () => {
         r.days = r.days.includes(i) ? r.days.filter(d=>d!==i) : [...r.days,i].sort();
@@ -221,7 +221,7 @@ class ShutterRules extends HTMLElement {
     }
     }
     const submit = document.createElement("button"); submit.className = "apply";
-    submit.textContent = t("apply"); group.append(submit);
+    submit.title=t("apply");submit.textContent = t("apply"); group.append(submit);
     form.onsubmit = e => {e.preventDefault(); this.save(form);};
   }
 }

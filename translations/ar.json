@@ -182,5 +182,8 @@
   "slats_color_light": "لون الشرائح · المظهر الفاتح",
   "slats_color_dark": "لون الشرائح · المظهر الداكن",
   "fabric_color_light": "لون القماش · المظهر الفاتح",
-  "fabric_color_dark": "لون القماش · المظهر الداكن"
+  "fabric_color_dark": "لون القماش · المظهر الداكن",
+  "windowOpen": "النافذة مفتوحة",
+  "angleUnit": "°",
+  "celsiusUnit": " °C"
 }

@@ -182,5 +182,8 @@
   "slats_color_light": "Цвет ламелей · Светлая тема",
   "slats_color_dark": "Цвет ламелей · Тёмная тема",
   "fabric_color_light": "Цвет полотна · Светлая тема",
-  "fabric_color_dark": "Цвет полотна · Тёмная тема"
+  "fabric_color_dark": "Цвет полотна · Тёмная тема",
+  "windowOpen": "Окно открыто",
+  "angleUnit": "°",
+  "celsiusUnit": " °C"
 }

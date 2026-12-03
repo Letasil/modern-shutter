@@ -1,5 +1,6 @@
 // Exercise the shipped bundle in Chromium against a synthetic HA connection.
 const assert = require("node:assert/strict");
+const modulePath=process.env.MSC_TEST_MODULE || "dist/modern-shutter.js";
 const puppeteer = require("puppeteer-core");
 (async () => {
   const browser = await puppeteer.launch({ executablePath:"/usr/bin/google-chrome", args:["--no-sandbox"] });
@@ -8,7 +9,7 @@ const puppeteer = require("puppeteer-core");
     await page.setViewport({width:360,height:780,isMobile:true,hasTouch:true});
     await page.setContent('<meta name="viewport" content="width=device-width"><modern-shutter></modern-shutter>');
     await page.evaluate(()=>{const base=document.createElement("base");base.href="https://ha.example/";document.head.append(base);});
-    await page.addScriptTag({path:"dist/modern-shutter.js"});
+    await page.addScriptTag({path:modulePath});
     const result = await page.evaluate(async () => {
       const id="cover.office", marker="msc_shade_office", calls=[], errors=[];
       window.addEventListener("error",e=>errors.push(e.message));
@@ -61,9 +62,19 @@ const puppeteer = require("puppeteer-core");
     assert.equal(result.calls[0][1],"open_cover");
     await page.evaluate(()=>card.shadowRoot.querySelector("dialog").close());
     const rect=await page.evaluate(()=>{const r=card.shadowRoot.querySelector(".shutter").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y,h:r.height}});
+    const badge=()=>page.evaluate(()=>{
+      const reading=card.shadowRoot.querySelector(".icon-reading"), icon=reading.querySelector("ha-icon").getBoundingClientRect();
+      const b=reading.querySelector(".amount").getBoundingClientRect();
+      return {x:b.x+b.width/2,y:b.y+b.height/2,h:b.height,iconX:icon.x+icon.width/2,iconBottom:icon.bottom};
+    });
+    const rest=await badge();
+    assert.ok(Math.abs(rest.x-rest.iconX)<1 && rest.y-rest.h/2>=rest.iconBottom-1);
     await page.mouse.move(rect.x,rect.y+rect.h/3);await page.mouse.down();await page.mouse.move(rect.x,rect.y+rect.h*.6);
     assert.equal(await page.evaluate(()=>commands.length),1);
+    const during=await badge();
+    assert.ok(Math.abs(rest.x-during.x)<1 && Math.abs(rest.y-during.y)<1 && during.h>1.3*rest.h);
     await page.mouse.up();
+    assert.deepEqual(await badge(),rest);
     assert.equal(await page.evaluate(()=>commands.at(-1)[2].position),40);
     // Real touch input goes through the same Pointer Events path.
     const client=await page.createCDPSession();
@@ -71,6 +82,7 @@ const puppeteer = require("puppeteer-core");
       await client.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x:rect.x,y:rect.y+rect.h*frac}]});
     }
     assert.equal(await page.evaluate(()=>commands.at(-1)[2].position),25);
+    assert.deepEqual(await badge(),rest);
     await page.evaluate(()=>{window.feedbackEvents=[];window.addEventListener("haptic",e=>feedbackEvents.push(e.detail));});
     for(const width of [155,220,340,500]){
       await page.evaluate(w=>{card.style.width=w+"px";},width);
@@ -100,9 +112,36 @@ const puppeteer = require("puppeteer-core");
     assert.equal(extra.image,"https://ha.example/local/test.jpg");assert.equal(extra.haptic,"selection");assert.equal(extra.options.rows,"auto");
     assert.equal(result.target,"85");assert.equal(result.rule.azStart,300);assert.equal(result.rule.azEnd,40);
     assert.equal(result.helper,"msc_shade_office");
+    await page.setViewport({width:768,height:1024,isMobile:true,hasTouch:true});
+    await page.evaluate(()=>{card.style.width="100%";});
+    const tablet=await page.evaluate(()=>{
+      const root=card.shadowRoot, btns=[...root.querySelectorAll(".controls button")];
+      return btns.map(b=>[b.getBoundingClientRect().height,b.title,b.getBoundingClientRect().right]);
+    });
+    assert.ok(tablet.every(([height,title,right])=>height===46 && title && right<=768));
+    await page.evaluate(()=>{
+      const c=document.createElement("modern-shutter");document.body.append(c);
+      c.setConfig({entity:"cover.shade",window_background:"weather",animate_background:true,weather_entity:"weather.home"});
+      const states={"cover.shade":{entity_id:"cover.shade",state:"open",attributes:{current_position:50,supported_features:15}}};
+      const image=()=>c.shadowRoot.querySelector(".backdrop-image");
+      const seen=new Set();
+      for(const weather of ["sunny","cloudy","rainy","snowy"]){
+        states["weather.home"]={entity_id:"weather.home",state:weather,attributes:{}};
+        c.hass={language:"de",states};seen.add(image().src);
+      }
+      if(seen.size!==4 || !image().classList.contains("animated"))throw Error("Weather photo selection");
+      for(const rising of [true,false]){
+        states["sun.sun"]={entity_id:"sun.sun",state:"above_horizon",attributes:{elevation:2,rising}};
+        c.setConfig({entity:"cover.shade",window_background:"auto"});c.hass={language:"de",states};
+        seen.add(image().src);
+      }
+      if(seen.size!==6)throw Error("Twilight scenes");
+      c.setConfig({entity:"cover.shade",window_background:"off"});
+      if(!image().hidden || image().getAttribute("src"))throw Error("Disabled backdrop");
+    });
     await page.setViewport({width:1280,height:840});
     await page.setContent("<main></main>");
-    await page.addScriptTag({path:"dist/modern-shutter.js"});
+    await page.addScriptTag({path:modulePath});
     await page.evaluate(()=>{
       const group=document.createElement("modern-shutter"),calls=[];
       const h={language:"de",themes:{darkMode:true},states:{

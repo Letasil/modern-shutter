@@ -1,5 +1,8 @@
 name: Capture README screenshots
 on:
+  push:
+    branches: ['feature/icon-and-verification']
+    paths: ['scripts/screenshots.cjs']
   workflow_dispatch:
 permissions:
   contents: write

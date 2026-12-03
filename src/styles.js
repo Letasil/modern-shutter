@@ -43,7 +43,9 @@ dialog{box-sizing:border-box;width:min(92vw,480px);max-height:82dvh;margin:auto;
 .range-pair{margin:12px 0;font-size:.88rem}.range-track{position:relative;height:34px;direction:ltr;margin:0 8px}.range-track:before{content:"";position:absolute;inset:15px 0 auto;height:4px;border-radius:4px;background:var(--line)}.range-track input{position:absolute;inset:0;width:100%;margin:0;appearance:none;background:transparent;pointer-events:none}.range-track input::-webkit-slider-thumb{appearance:none;pointer-events:auto;background:var(--accent);width:20px;height:20px;border-radius:50%;border:2px solid Canvas;cursor:grab}.range-track input::-moz-range-thumb{pointer-events:auto;background:var(--accent);width:18px;height:18px;border-radius:50%;border:2px solid Canvas;cursor:grab}.range-track input:focus{z-index:1}.field bdi{float:inline-end;font-variant-numeric:tabular-nums}
 
 ha-card{background:linear-gradient(145deg,#ffffff22,#ffffff07 54%),color-mix(in srgb,var(--ha-card-background,var(--card-background-color,#f4f6fa)) 90%,transparent)}
-.stage{gap:12px}.stage .amount{font-size:.875rem;transition:transform .15s}.stage.dragging .amount{transform:scale(1.45)}
+.icon-reading{inline-size:42px}.icon-reading .amount{transform-origin:center}.dragging .icon-reading .amount{transform:scale(1.45)}
+.window-status{font-size:.75rem;color:var(--secondary-text-color);overflow-wrap:anywhere}
+.controls .menu-tools{padding-inline-start:5px}.controls button,.controls .menu-tools .tool,.group-actions button{height:46px;border-radius:12px}.group-actions button{display:grid;place-items:center;gap:2px;color:var(--accent)}.group-actions button:disabled{color:var(--secondary-text-color)}
 .controls>[data-svc]{height:46px;color:var(--accent)}.controls button:disabled,.extras button:disabled{color:var(--secondary-text-color,#90959b);filter:grayscale(1)}
 button{transition:background .18s,box-shadow .18s,transform .12s}button:enabled:hover{transform:translateY(-1px)}button:enabled:active{transform:scale(.97)}
 .shutter{border-color:var(--frame_color,#aeb4bb)}.roller-head{border-color:var(--frame_color,#aeb4bb)}
