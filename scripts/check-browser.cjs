@@ -1,0 +1,104 @@
+// Exercise the shipped bundle in Chromium against a synthetic HA connection.
+const assert = require("node:assert/strict");
+const puppeteer = require("puppeteer-core");
+(async () => {
+  const browser = await puppeteer.launch({ executablePath:"/usr/bin/google-chrome", args:["--no-sandbox"] });
+  try {
+    const page = await browser.newPage();
+    await page.setViewport({width:360,height:780,isMobile:true,hasTouch:true});
+    await page.setContent('<meta name="viewport" content="width=device-width"><modern-shutter></modern-shutter>');
+    await page.evaluate(()=>{const base=document.createElement("base");base.href="https://ha.example/";document.head.append(base);});
+    await page.addScriptTag({path:"dist/modern-shutter.js"});
+    const result = await page.evaluate(async () => {
+      const id="cover.office", marker="msc_shade_office", calls=[], errors=[];
+      window.addEventListener("error",e=>errors.push(e.message));
+      let config, created;
+      const h={language:"de",user:{is_admin:true},states:{
+        [id]:{entity_id:id,state:"open",attributes:{current_position:65,supported_features:15}},
+        "sensor.outdoor":{entity_id:"sensor.outdoor",state:"29",attributes:{}}
+      }, callService:(...args)=>calls.push(args),
+        callApi:async(method,path,body)=>{
+          if(method==="POST"){config=body;return;}
+          if(!config)throw {status_code:404};return config;
+        },callWS:async req=>{
+          if(req.type==="input_boolean/list")return created?[created]:[];
+          if(req.type==="config/entity_registry/get") return {unique_id:marker,platform:"input_boolean"};
+          return created={id:marker,name:req.name};
+        }};
+      const card=document.querySelector("modern-shutter");
+      card.setConfig({entity:id});card.hass=h;
+      const root=card.shadowRoot;
+      for(const button of root.querySelectorAll("[data-menu]")){
+        if(button.textContent.trim() || !button.querySelector("ha-icon") || !button.getAttribute("aria-label"))throw Error("Expected an accessible icon-only menu button");
+      }
+      const actions=[...root.querySelectorAll("[data-svc], [data-menu]")].map(el=>el.getBoundingClientRect());
+      if((actions[3].top < actions[2].bottom-1 && actions[3].x < actions[2].right-1) || actions[4].x < actions[3].right || Math.abs(actions[3].bottom-actions[4].bottom)>1)throw Error("Menu placement");
+      root.querySelector('[data-svc="open_cover"]').click();
+      window.card=card;window.commands=calls;
+      root.querySelector('[data-menu="settings"]').click();
+      const until=async fn=>{for(let i=0;i<100;i++){if(fn())return;await new Promise(r=>setTimeout(r,20));}throw Error("Form timeout")};
+      await until(()=>root.querySelector("modern-shutter-rule-form")?.shadowRoot.querySelector("form"));
+      const panel=root.querySelector("modern-shutter-rule-form").shadowRoot;
+      const get = label=>panel.querySelector('[aria-label="'+label+'"]');
+      function edit(label,value){const el=get(label);el.value=value;el.dispatchEvent(new Event("input"));el.dispatchEvent(new Event("change"));}
+      get("Automatik aktiviert").click();get("Beschattung aktiviert").click();
+      if(get("Sonnenhöhe über (°)") || get("Helligkeitssensor"))throw Error("Unexpected azimuth inputs");
+      edit("Außentemperaturquelle","sensor.outdoor");
+      edit("Azimut von (°)","300");edit("Azimut bis einschließlich (°)","40");
+      edit("Nach Verlassen des Sonnenbereichs","position");edit("Endposition (% offen)","85");
+      panel.querySelector(".apply").click();
+      await until(()=>panel.querySelector("output").textContent);
+      if(!config)throw Error(panel.querySelector("output").textContent);
+      const editor=card.constructor.getConfigElement();editor.setConfig({entity:id});editor.hass=h;document.body.append(editor);
+      editor.shadowRoot.querySelector('[data-view="settings"]').open=true;
+      await until(()=>editor.shadowRoot.querySelector("modern-shutter-rule-form")?.shadowRoot.querySelector("form"));
+      const reopened=editor.shadowRoot.querySelector("modern-shutter-rule-form").shadowRoot;
+      return {calls,errors,helper:created.id,width:document.documentElement.scrollWidth,
+        target:reopened.querySelector('[aria-label="Endposition (% offen)"]').value,rule:config.variables.msc_rules};
+    });
+    assert.equal(result.width,360);assert.deepEqual(result.errors,[]);
+    assert.equal(result.calls[0][1],"open_cover");
+    await page.evaluate(()=>card.shadowRoot.querySelector("dialog").close());
+    const rect=await page.evaluate(()=>{const r=card.shadowRoot.querySelector(".shutter").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y,h:r.height}});
+    await page.mouse.move(rect.x,rect.y+rect.h/3);await page.mouse.down();await page.mouse.move(rect.x,rect.y+rect.h*.6);
+    assert.equal(await page.evaluate(()=>commands.length),1);
+    await page.mouse.up();
+    assert.equal(await page.evaluate(()=>commands.at(-1)[2].position),40);
+    // Real touch input goes through the same Pointer Events path.
+    const client=await page.createCDPSession();
+    for(const [type,frac] of [["touchStart",.2],["touchMove",.75],["touchEnd",0]]) {
+      await client.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x:rect.x,y:rect.y+rect.h*frac}]});
+    }
+    assert.equal(await page.evaluate(()=>commands.at(-1)[2].position),25);
+    await page.evaluate(()=>{window.feedbackEvents=[];window.addEventListener("haptic",e=>feedbackEvents.push(e.detail));});
+    for(const width of [155,220,340,500]){
+      await page.evaluate(w=>{card.style.width=w+"px";},width);
+      const measured=await page.evaluate(()=>{
+        const root=card.shadowRoot,frame=root.querySelector("ha-card").getBoundingClientRect();
+        return [...root.querySelectorAll(".controls button")].every(button=>{
+          const rect=button.getBoundingClientRect();
+          return rect.width>0 && rect.left>=frame.left && rect.right<=frame.right+1 && rect.bottom<=frame.bottom;
+        });
+      });
+      assert.ok(measured,"toolbar overflow at "+width);
+    }
+    await page.evaluate(()=>card.shadowRoot.querySelector('[data-menu="schedule"]').click());
+    await page.waitForFunction(()=>card.shadowRoot.querySelector("dialog").open && !!card.shadowRoot.querySelector("modern-shutter-rule-form")?.shadowRoot.querySelector(".days"));
+    const extra=await page.evaluate(()=>{
+      card.shadowRoot.querySelector("dialog").close();
+      const sample=document.createElement("modern-shutter");
+      const hass={states:{},language:"en",locale:{language:"fr"}};
+      sample.setConfig({...sample.constructor.getStubConfig(hass),language:"de",haptic:false,backgroundImage:"/local/test.jpg"});
+      document.body.append(sample);sample.hass=hass;
+      return {title:sample.shadowRoot.querySelector(".state").textContent,
+        example:sample.shadowRoot.querySelector(".amount").textContent,disabled:sample.shadowRoot.querySelector("[data-svc]").disabled,
+        haptic:feedbackEvents.at(-1),options:sample.getGridOptions(),
+        image:sample.shadowRoot.querySelector("img").getAttribute("src")};
+    });
+    assert.equal(extra.title,"Aperçu");assert.match(extra.example,/60/);assert.ok(extra.disabled);
+    assert.equal(extra.image,"https://ha.example/local/test.jpg");assert.equal(extra.haptic,"selection");assert.equal(extra.options.rows,"auto");
+    assert.equal(result.target,"85");assert.equal(result.rule.azStart,300);assert.equal(result.rule.azEnd,40);
+    assert.equal(result.helper,"msc_shade_office");
+    console.log("Mobile card, cover commands, shading form, save and editor reload passed");
+  } finally {await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

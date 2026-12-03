@@ -1,0 +1,26 @@
+// Write a disposable HA configuration for Core's own configuration checker.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { compile } from "../src/automation.js";
+
+const folder = process.argv[2];
+if (!folder) throw Error("Supply an empty test configuration directory");
+mkdirSync(folder, { recursive: true });
+const modes = ["time", "sun", "angle", "lux", "hybrid", "off"];
+const automations = modes.map((mode,index) => ({
+  id: "msc_fixture_" + index,
+  ...compile("cover.fixture_" + index, {
+    enabled:true, openMode:mode, closeMode:mode, openSensor:"sensor.lux", closeSensor:"sensor.lux",
+    shade:true, tempEntity:"weather.home", luxEntity:"sensor.lux", pause:"midnight",
+    holiday:true, holidayEntity:"binary_sensor.holiday", presence:"home", person:"group.family"
+  }, key=>key)
+}));
+const feature = (id, overrides) => ({
+  id, ...compile("cover."+id, {
+    enabled:true, shade:true, shadeMode:"azimuth", tempEntity:"sensor.outdoor",
+    shadeExit:"position", azStart:140, azEnd:240, target:65, exitPosition:90, pause:"0", ...overrides
+  }, k=>k)
+});
+automations.push(feature("combined",{axes:"both"}),feature("elevation",{axes:"el"}),feature("scheduled_open",{shade:false,openMode:"solar",openAxes:"both"}),feature("scheduled_close",{shade:false,closeMode:"timeSolar",closeTime:"00:00",closeAxes:"el"}),feature("tracked",{}),feature("north",{azStart:310,azEnd:45}),
+  feature("hold",{shadeExit:"hold"}),feature("reverse",{shade:false,openMode:"reverseSun",closeMode:"reverseSun"}));
+writeFileSync(join(folder,"configuration.yaml"),JSON.stringify({sun:{},automation:automations}),{flag:"wx"});

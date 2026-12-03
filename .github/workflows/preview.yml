@@ -1,0 +1,20 @@
+name: Capture README screenshots
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  screenshots:
+    if: startsWith(github.ref, 'refs/heads/feature/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Capture card and editor with sample entities
+        run: |
+          npm install --prefix "$RUNNER_TEMP/msc-preview" puppeteer-core@24.31.0 @mdi/js@7.4.47
+          NODE_PATH="$RUNNER_TEMP/msc-preview/node_modules" node scripts/screenshots.cjs
+      - name: Store screenshots on the feature branch
+        run: |
+          git add docs/screenshots
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Capture dashboard, automation and editor screenshots"
+          git push
