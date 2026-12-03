@@ -352,10 +352,12 @@ function field(hass, parent, model, key, spec, onChange) {
     } else if (kind === "steps") {
       input.min=0; input.max=args.length-1; input.value=args.indexOf(model[key]); decode=n=>args[n];
     } else {
-      [input.min,input.max,input.step]=args; input.value=model[key]; decode=n=>n;
+      [input.min,input.max,input.step]=args; input.value=key==="pause" && model[key]==="midnight"?1440:model[key]; decode=n=>n;
     }
     const update=()=>{const v=decode(input.valueAsNumber);readout.textContent=kind==="steps"?t(v):v;input.setAttribute("aria-valuetext",readout.textContent);};
-    update(); input.oninput=update;input.onchange=()=>{update();onChange(key,decode(input.valueAsNumber));};
+    update();
+    if(key==="pause" && model[key]==="midnight"){readout.textContent=t("midnight");input.setAttribute("aria-valuetext",readout.textContent);}
+    input.oninput=update;input.onchange=()=>{update();onChange(key,decode(input.valueAsNumber));};
     caption.append(" ",readout);label.append(input);parent.append(label);return;
   }
   const picker = kind === "entity" && customElements.get("ha-entity-picker");
@@ -527,10 +529,7 @@ class ShutterRules extends HTMLElement {
     r.pauseOn=r.pause!=="0";
     add("pauseOn","checkbox");
     delete r.pauseOn;
-    if(r.pause!=="0"){
-      if(r.pause==="midnight") add("pause","steps","30","midnight");
-      else add("pause","number",1,1440,1);
-    }
+    if(r.pause!=="0")add("pause","number",1,1440,1);
     section("shading");
     add("shade","checkbox");
     if (r.shade) {
@@ -889,9 +888,9 @@ class ModernShutterCard extends HTMLElement {
       if (!source) continue;
       const weather = source.entity_id.startsWith("weather."), sun = source.entity_id === "sun.sun";
       const value = weather ? source.attributes.temperature : sun ? source.attributes.elevation : source.state;
-      const unit = weather ? source.attributes.temperature_unit : sun ? "°" : source.attributes.unit_of_measurement;
+      const unit = weather ? source.attributes.temperature_unit : sun ? t("angleUnit") : source.attributes.unit_of_measurement;
       if(value==null || ["unknown","unavailable",""].includes(String(value)) || ["unknown","unavailable"].includes(source.state)) continue;
-      metrics.push(t(key)+" "+(value ?? "—")+(unit ? " "+unit : ""));
+      metrics.push(t(key)+" "+value+(unit ? " "+unit : ""));
     }
     if (c.showAuto !== false && auto && ["on","off"].includes(auto.state)) metrics.push(t("automatic")+" · "+t(auto?.state === "on" ? "active" : "off"));
     q(".metrics").innerHTML = metrics.map(x=>"<span>"+esc(x)+"</span>").join("");

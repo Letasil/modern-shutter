@@ -199,9 +199,9 @@ class ModernShutterCard extends HTMLElement {
       if (!source) continue;
       const weather = source.entity_id.startsWith("weather."), sun = source.entity_id === "sun.sun";
       const value = weather ? source.attributes.temperature : sun ? source.attributes.elevation : source.state;
-      const unit = weather ? source.attributes.temperature_unit : sun ? "°" : source.attributes.unit_of_measurement;
+      const unit = weather ? source.attributes.temperature_unit : sun ? t("angleUnit") : source.attributes.unit_of_measurement;
       if(value==null || ["unknown","unavailable",""].includes(String(value)) || ["unknown","unavailable"].includes(source.state)) continue;
-      metrics.push(t(key)+" "+(value ?? "—")+(unit ? " "+unit : ""));
+      metrics.push(t(key)+" "+value+(unit ? " "+unit : ""));
     }
     if (c.showAuto !== false && auto && ["on","off"].includes(auto.state)) metrics.push(t("automatic")+" · "+t(auto?.state === "on" ? "active" : "off"));
     q(".metrics").innerHTML = metrics.map(x=>"<span>"+esc(x)+"</span>").join("");

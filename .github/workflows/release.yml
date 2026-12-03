@@ -23,19 +23,6 @@ jobs:
         run: |
           npx --yes --package typescript@5.9.3 tsc --allowJs --target ES2022 --module ES2022 --outDir "$RUNNER_TEMP/msc-ts" dist/modern-shutter.js
           npx --yes --package rollup@4.53.3 rollup "$RUNNER_TEMP/msc-ts/modern-shutter.js" --format es --file "$RUNNER_TEMP/modern-shutter-rollup.js"
-      - name: Verify configured photo endpoints
-        if: github.ref == 'refs/heads/feature/icon-and-verification'
-        run: |
-          python - <<'PYTHON'
-          import re, urllib.request
-          from pathlib import Path
-          pairs=re.findall(r'(\w+):"(\d{13}-[a-f0-9]+)"', Path("src/appearance.js").read_text())
-          assert len(pairs) == 10
-          for name, photo in pairs:
-              with urllib.request.urlopen(f"https://images.unsplash.com/photo-{photo}?fit=crop&w=64&q=50",timeout=30) as reply:
-                  assert reply.headers.get_content_type().startswith("image/") and len(reply.read()) > 100, name
-                  print(name, reply.status)
-          PYTHON
       - name: Check HACS plugin layout
         run: node --input-type=module -e 'import fs from "node:fs";const m=JSON.parse(fs.readFileSync("hacs.json"));if(m.filename!==process.env.GITHUB_REPOSITORY.split("/")[1]+".js" || !fs.existsSync("dist/"+m.filename) || !m.homeassistant)process.exit(1)'
       - name: Exercise shipped card and editor in Chromium

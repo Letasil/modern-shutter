@@ -145,10 +145,16 @@ const puppeteer = require("puppeteer-core");
       const panel=document.createElement("modern-shutter-rule-form");
       document.body.append(panel);
       const h={language:"de",user:{is_admin:true},states:{},callApi:async()=>({variables:{msc_schema:1,msc_cover:"cover.test",msc_rules:{
-        schema:1,shade:true,shadeMode:"independent",azEntity:"sun.sun",elEntity:"sun.sun",tempEntity:"sensor.temperatur"
+        schema:1,pause:"midnight",shade:true,shadeMode:"independent",azEntity:"sun.sun",elEntity:"sun.sun",tempEntity:"sensor.temperatur"
       }}})};
       await panel.setup(h,"cover.test","settings");
       const root=panel.shadowRoot, pairs=[...root.querySelectorAll(".range-pair")],limits=[[180,240],[15,45],[24,29]];
+      const pause=root.querySelector('[aria-label="Pause nach manueller Fahrt (Minuten)"]');
+      if(pause.type!=="range" || pause.max!=="1440" || panel.rules.pause!=="midnight")throw Error("Legacy pause preservation");
+      pause.value=47;pause.dispatchEvent(new Event("input"));pause.dispatchEvent(new Event("change"));
+      if(panel.rules.pause!=="47")throw Error("Configurable pause");
+      const pauseSwitch=root.querySelector('[aria-label="Fahrpause aktivieren"]');pauseSwitch.click();
+      if(panel.rules.pause!=="0" || root.querySelector('[aria-label="Pause nach manueller Fahrt (Minuten)"]'))throw Error("Pause off");
       if(pairs.length!==3||root.querySelector("input[type=number]"))throw Error("Expected three range pairs");
       pairs.forEach((pair,index)=>{
         const [start,end]=pair.querySelectorAll("input");
