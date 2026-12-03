@@ -663,6 +663,9 @@ function backgroundSource(c, h) {
   if(scene==="weather" || scene==="auto"){
     const sun=h.states["sun.sun"], angle=sun?.attributes.elevation;
     const weather=scene==="weather"?h.states[c.weather_entity || Object.keys(h.states).find(id=>id.startsWith("weather."))]?.state:"";
+    const hasWeather=weather && !["unknown","unavailable","exceptional"].includes(weather);
+    const hasSun=sun && ["above_horizon","below_horizon"].includes(sun.state);
+    if(!hasWeather && !hasSun)return "";
     if(/snow|hail/.test(weather))scene="snowy";
     else if(/rain|pouring|lightning/.test(weather))scene="rainy";
     else if(/cloud|fog|wind/.test(weather))scene="cloudy";

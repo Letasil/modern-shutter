@@ -124,6 +124,8 @@ const puppeteer = require("puppeteer-core");
       c.setConfig({entity:"cover.shade",window_background:"weather",animate_background:true,weather_entity:"weather.home"});
       const states={"cover.shade":{entity_id:"cover.shade",state:"open",attributes:{current_position:50,supported_features:15}}};
       const image=()=>c.shadowRoot.querySelector(".backdrop-image");
+      c.hass={language:"de",states};
+      if(image().getAttribute("src"))throw Error("Missing sources must leave the background empty");
       const seen=new Set();
       for(const weather of ["sunny","cloudy","rainy","snowy"]){
         states["weather.home"]={entity_id:"weather.home",state:weather,attributes:{}};
