@@ -100,6 +100,8 @@ const puppeteer = require("puppeteer-core");
     assert.equal(result.target,"85");assert.equal(result.rule.azStart,300);assert.equal(result.rule.azEnd,40);
     assert.equal(result.helper,"msc_shade_office");
     await page.setViewport({width:1280,height:840});
+    await page.setContent("<main></main>");
+    await page.addScriptTag({path:"dist/modern-shutter.js"});
     await page.evaluate(()=>{
       const group=document.createElement("modern-shutter"),calls=[];
       const h={language:"de",themes:{darkMode:true},states:{
