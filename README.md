@@ -2,7 +2,7 @@
 
 [![Home Assistant ab 2025.1](https://img.shields.io/badge/Home%20Assistant-2025.1%2B-18BCF2)](https://www.home-assistant.io/) [![GitHub Releases](https://img.shields.io/badge/GitHub-Releases-355E50)](https://github.com/Letasil/modern-shutter/releases)
 
-Die Modern Shutter ist eine Lovelace-Karte von [SmartSphere](https://www.smart-sphere.eu/). Damit bedienst du einen Rollladen und legst direkt darunter seine Fahrzeiten und Beschattungsregeln fest. Home Assistant führt die gespeicherten Regeln auch bei geschlossenem Dashboard aus.
+Die Modern Shutter ist eine Lovelace-Karte von [SmartSphere](https://www.smart-sphere.eu/). Damit bedienst du einen Rollladen und legst in den Kartenmenüs seine Fahrzeiten und Beschattungsregeln fest. Home Assistant führt die gespeicherten Regeln auch bei geschlossenem Dashboard aus.
 
 ## Funktionen
 
@@ -13,6 +13,52 @@ Die Modern Shutter ist eine Lovelace-Karte von [SmartSphere](https://www.smart-s
 - Messwerte und Automatikstatus einblenden. Die Glasoberfläche folgt dem hellen oder dunklen Dashboard-Theme. Karte und Editor folgen der HA-Sprache (Deutsch, Englisch, Spanisch, Französisch, Niederländisch, Polnisch, Russisch, Türkisch und Arabisch).
 
 Die Glasoptik ist standardmäßig aktiv. Halbtransparente Flächen lassen den Dashboard-Hintergrund durchscheinen. Ein Hintergrundfilter mit 14 px Weichzeichnung, eine feine innere Lichtkante und ein weicher Schatten geben der Karte Tiefe. Auf einem einfarbigen Hintergrund fällt die Weichzeichnung entsprechend dezent aus.
+
+## Beschattung mit unabhängigen Auslösern
+
+Im Zahnrad **Beschattung aktiviert** einschalten und **Unabhängige Auslöser** wählen. Für Azimut und Elevation eignen sich jeweils ein numerischer Sensor oder die Attribute von `sun.sun`. Für die Außentemperatur eignen sich ein Temperatursensor und eine Wetterentität. Jede verwendete Quelle hat einen eigenen Bereich mit zwei verschiebbaren Grenzen. Ein Azimutbereich darf Norden überqueren. Ein Temperaturbereich von 24 bis 28 °C schließt beide Grenzwerte ein. Für „ab 24 °C“ die Obergrenze auf 80 °C stellen.
+
+Eine Quelle, die in ihren Bereich eintritt, löst die Beschattung aus. Leere und nicht verfügbare Quellen liefern keinen Messwert. Bei **Endposition** speichert Home Assistant den aktiven Beschattungsvorgang. Verlässt eine verfügbare Quelle ihren Bereich, fährt der Behang einmal zur gewählten Endposition. Danach ist der Vorgang abgeschlossen. **Position halten** belässt den Behang nach der Beschattung an seiner Position. Die bisherigen Kombinationen aus Sonnenbereich und Temperatur sowie der ältere Luxmodus stehen weiterhin zur Verfügung.
+
+## Feiertage und manuelle Bedienung
+
+Unter der Uhr lassen sich für einen Feiertagssensor (`on` bedeutet Feiertag) vier Verhaltensweisen wählen. **Aussetzen** erhält die bisherige Feiertagssperre. **Wie Werktag** verwendet den heutigen Wochentag. **Wie Wochenende** erlaubt die Regel, wenn Samstag oder Sonntag ausgewählt ist. **Eigene Regeln** bietet eine Öffnungszeit, eine Schließzeit und einen Schalter für die Beschattung. Diese drei Alternativen ändern die Behandlung von Feiertagen, die auf Montag bis Freitag fallen. Im Zahnrad lässt sich die Fahrpause nach manueller Bedienung ausschalten oder zwischen 1 und 1.440 Minuten einstellen. Gespeicherte Regeln mit „bis Mitternacht“ behalten ihre Wirkung.
+
+## Behangtypen, Gruppen und Darstellung
+
+Im Karteneditor lassen sich Fahrbutton-Beschriftungen, Hintergrund, Favoriten, Farben und Behangtyp einstellen. Die Farbeinstellungen für Lamellen, Stoff und Rahmen sind für das helle und das dunkle Theme getrennt. Das Prozentfeld unter der Grafik zeigt während des Ziehens die Zielposition vergrößert. Erst das Loslassen sendet einen Fahrbefehl. Die Sprache folgt Home Assistant.
+
+```yaml
+type: custom:modern-shutter
+title: Wohnzimmer
+entities:
+  - entity: cover.fenster
+    window_sensor: binary_sensor.fenster
+    block_close_if_open: true
+  - entity: cover.terrasse
+    cover_type: curtain_left
+compact: true
+labels: false
+show_group_controls: true
+show_presets: true
+presets:
+  - {position: 25, label: "25 %"}
+  - {position: 75, label: "75 %"}
+```
+
+| Einstellung | Verhalten |
+| --- | --- |
+| `cover_type` | `auto`, `shutter`, `roller`, `venetian`, `curtain`, `curtain_left` oder `curtain_right`. Vorhänge werden horizontal gezogen. |
+| `show_tilt` | Bei unterstützten Geräten erscheint der Neigungsregler. `false` blendet ihn aus. |
+| `invert_position` | Kehrt Position und Fahrtrichtung der Kartensteuerung um. Serverregeln verwenden HA-Positionen. |
+| `block_close_if_open` | Sperrt manuelles Schließen und abwärts gerichtete Positionsbefehle der Karte bei offenem Fenster, auch im Gruppenbetrieb. Für unabhängige HA-Automationen gelten deren eigene Regeln. |
+| `buttons_position`, `show_window_grid`, `show_percentage` | Fahrbuttons seitlich oder im Standardlayout platzieren, Fensterstreben und Prozentanzeige einstellen. Die Fahrbuttons bleiben sichtbar. |
+| `slats_color`, `fabric_color`, `frame_color` | CSS-Farben. Mit `_light` und `_dark` je Theme überschreibbar. |
+| `window_background` | Standard `off`. Fotomotive für Sonne, Wolken, Regen, Schnee, Abend, Berge, Meer und Nacht. `weather` folgt der Wetterentität, `auto` dem Sonnenstand. Eingebaute Fotos werden bei Verwendung von images.unsplash.com geladen. |
+| `weather_entity`, `animate_background` | Wetterquelle und sanfte Bewegung des Hintergrunds. Reduzierte Bewegung des Betriebssystems wird respektiert. |
+| `backgroundImage` | Eigenes Bild, z. B. `/local/bilder/fenster.jpg`. Hat Vorrang vor den Fotomotiven. |
+
+Funktionsreferenz für die Behangtypen und die Gruppensteuerung ist die [Modern Shutter Card von Oren Sharon](https://github.com/sharonoren1/modern-shutter-card). Die Kartenkennung dieses Projekts bleibt `custom:modern-shutter`.
 
 ## So sieht die Karte aus
 
@@ -106,7 +152,7 @@ Im Kartenkatalog verwendet die Vorschau bevorzugt einen verfügbaren Antrieb mit
 
 Die Grafik in der Mitte zeigt die Öffnung des Rollladens. Per Maus oder Finger den Behang nach oben oder unten ziehen. Während des Ziehens zeigt die Grafik das Ziel in Prozent. Erst beim Loslassen sendet sie einen Positionsbefehl. **0 % ist geschlossen, 100 % ist vollständig geöffnet.** Mit der Tastatur ändern Pfeil hoch/runter den Wert um einen Prozentpunkt, Bild hoch/runter um zehn. Pos1 und Ende wählen die Endlagen.
 
-Uhr und Zahnrad liegen nebeneinander unten rechts in der Bedienleiste. Die **Uhr** öffnet Fahrzeiten, Öffnungs- und Schließregeln sowie Wochentage. Das **Zahnrad** öffnet verfügbare Messwerte, Anwesenheit, Feiertage, Ferien, manuelle Pause und Beschattung. Beide Dialoge bieten den Automatikschalter und speichern über **Regeln in Home Assistant speichern**. Dafür sind Administratorrechte erforderlich. Im visuellen Dashboard-Editor bleiben Entitäten, Name, Icon und das vollständige Regelformular erreichbar.
+Uhr und Zahnrad liegen nebeneinander unten rechts in der Bedienleiste. Die **Uhr** öffnet Fahrzeiten, Öffnungs- und Schließregeln sowie Wochentage und Feiertage. Das **Zahnrad** öffnet verfügbare Messwerte, Anwesenheit, Ferien, manuelle Pause und Beschattung. Beide Dialoge bieten den Automatikschalter und speichern über **Regeln in Home Assistant speichern**. Dafür sind Administratorrechte erforderlich. Im visuellen Dashboard-Editor bleiben Entitäten, Name, Icon und das vollständige Regelformular erreichbar.
 
 Alle numerischen Einstellungen verwenden Slider. Fahrzeiten werden minutengenau angezeigt. Vorhandene Zeit- und Zahlenhelfer haben weiter Vorrang. Für **Sonnenposition**, **Zeit + Sonnenposition** und die positionsabhängige Beschattung sind **Nur Azimut**, **Nur Elevation** und **Azimut und Elevation** auswählbar. Jeder Bereich hat zwei einzeln fokussierbare Griffe mit sichtbaren Grenzwerten. Azimut darf über Norden laufen, Elevation muss aufsteigend sein. Beispiel: 180°–240° und 15°–45° erfordert gleichzeitig beide Bereiche einschließlich ihrer Grenzen. Fehlt eine benötigte Koordinate, entfällt die Auswertung einschließlich einer Endfahrt.
 

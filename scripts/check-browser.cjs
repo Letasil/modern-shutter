@@ -42,6 +42,7 @@ const puppeteer = require("puppeteer-core");
       const get = label=>panel.querySelector('[aria-label="'+label+'"]');
       function edit(label,value){const el=get(label);el.value=value;el.dispatchEvent(new Event("input"));el.dispatchEvent(new Event("change"));}
       get("Automatik aktiviert").click();get("Beschattung aktiviert").click();
+      edit("Beschattung nach","azimuth");
       if(get("Sonnenhöhe über (°)") || get("Helligkeitssensor"))throw Error("Unexpected azimuth inputs");
       edit("Außentemperaturquelle","sensor.outdoor");
       edit("Azimut von (°)","300");edit("Azimut bis einschließlich (°)","40");

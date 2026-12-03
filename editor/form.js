@@ -89,7 +89,7 @@ class ShutterRules extends HTMLElement {
     if (!hass.user?.is_admin) { this.message(this.t("admin")); return; }
     try {
       this.original = await this.read();
-      this.rules = normalizeRules(this.original?.variables?.msc_rules);
+      this.rules = normalizeRules(this.original?.variables?.msc_rules || {shadeMode:"independent"});
       this.draw();
     } catch (error) { this.message(this.detail(error)); }
   }
