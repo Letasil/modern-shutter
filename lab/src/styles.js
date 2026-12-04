@@ -100,6 +100,7 @@ button,.controls button,.controls .menu-tools .tool,dialog .tool,.days button,bu
 .days.day-tabs button.scheduled{color:var(--msc-active,#ff813e);background:linear-gradient(155deg,#ffffff32,transparent 58%),color-mix(in srgb,var(--msc-active,#ff813e) 12%,transparent)}
 .days.day-tabs button[aria-pressed=true]{outline:1px solid currentColor;outline-offset:-3px}
 .stage.with-favorites{grid-template-columns:clamp(34px,11cqw,46px) minmax(0,272px);justify-content:center;align-items:center;gap:clamp(8px,3cqw,20px)}
+.stage.with-favorites[data-rail=right]{grid-template-columns:minmax(0,272px) clamp(34px,11cqw,46px)}.stage[data-rail=right] .travel-rail{grid-column:2;grid-row:1}.stage[data-rail=right] .shutter{grid-column:1;grid-row:1}
 .stage.with-favorites .shutter{width:100%}.travel-rail{display:grid;gap:6px;justify-self:stretch}.travel-rail button{display:grid;place-items:center;width:100%;height:42px;padding:0;color:var(--accent)}
 .travel-rail button:disabled{color:var(--secondary-text-color);filter:grayscale(1)}
 .extras>[data-preset]{flex:1 1 0;min-width:0;padding:4px;overflow-wrap:anywhere}.extras>[aria-pressed=true]{background:var(--accent);color:var(--text-primary-color,#fff)}

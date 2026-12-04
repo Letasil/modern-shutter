@@ -1,7 +1,7 @@
 {
   "domain": "modern_shutter_lab",
   "name": "Modern Shutter Lab",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "documentation": "https://github.com/Letasil/modern-shutter",
   "dependencies": ["lovelace", "websocket_api"],
   "codeowners": [],

@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant, callback
 
 async def exercise():
     source = json.loads(Path("/config/configuration.yaml").read_text())
-    fixtures = {"independent","tracked", "hold", "north","combined","elevation","scheduled_open","scheduled_close"}
+    fixtures = {"daily","independent","tracked", "hold", "north","combined","elevation","scheduled_open","scheduled_close"}
     policies = [p for p in source["automation"] if p["id"] in fixtures]
     with tempfile.TemporaryDirectory() as folder:
         shutil.copytree("/config/custom_components", Path(folder) / "custom_components")
@@ -24,7 +24,7 @@ async def exercise():
                               "elevation": 100, "unit_system": "metric", "time_zone": "Europe/Berlin"},
             "automation": policies,
             "modern_shutter_lab": {},
-            "input_boolean": {f"msc_shade_{i}": {"name": i} for i in ["independent","tracked", "north","combined","elevation"]},
+            "input_boolean": {f"msc_shade_{i}": {"name": i} for i in ["daily","independent","tracked", "north","combined","elevation"]},
         }
         assert await bootstrap.async_from_config_dict(config, hass)
         assert "modern_shutter_lab" in hass.config.components
@@ -83,6 +83,9 @@ async def exercise():
         async def sensor(entity, value):
             hass.states.async_set("sensor."+entity, str(value))
             await hass.async_block_till_done()
+        for temperature in (20, 28, 29, 21):
+            await sensor("daily_temperature", temperature)
+        assert calls["daily"] == [42,88], calls
         await sensor("band", 15)
         await sensor("azimuth", 100)
         await sensor("band", 25)

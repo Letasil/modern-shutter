@@ -87,7 +87,7 @@ function rangePair(parent, rules, prefix, axis, t, time=false) {
 function appearanceFields(hass,parent,config,update){
   const t=translator(hass);
   field(hass,parent,{rollo_color:config.rollo_color||"auto"},"rollo_color",["select","auto",...materialOptions],update);
-  const selected=config.window_background || (config.backgroundImage?"customImage":"off");
+  const selected=config.window_background || (config.backgroundImage?"customImage":"weather");
   const sourceBox=document.createElement("div");
   field(hass,parent,{window_background:selected},"window_background",["select",...sceneOptions,"customImage"],(key,value)=>{
     sourceBox.hidden=value!=="weather";update(key,value);
@@ -95,7 +95,7 @@ function appearanceFields(hass,parent,config,update){
   sourceBox.hidden=selected!=="weather";parent.append(sourceBox);
   field(hass,sourceBox,config,"weather_entity",["entity","weather"],update);
   const slots=presetSlots(config);
-  const visible=config.show_presets??Array.isArray(config.presets);
+  const visible=config.show_presets??true;
   const list=document.createElement("div");
   field(hass,parent,{show_presets:visible},"show_presets",["checkbox"],(k,v)=>{update(k,v);list.hidden=!v;});
   list.hidden=!visible;parent.append(list);
@@ -115,6 +115,10 @@ class ShutterRules extends HTMLElement {
     this.base={owner,dashboard:location.pathname.split("/")[1]||"lovelace",cover};
     if(!hass.user?.is_admin){this.message(this.t("admin"));return;}
     this.revision=0;this.rules=normalizeRules();this.canSave=false;
+    if(NATIVE){
+      try{this.original=await readNative(hass,cover,this.t);this.rules=normalizeRules(displayedRules(this.original));this.initialRules=ruleSignature(this.rules);this.canSave=true;}catch(error){this.notice=error.message||this.t("error");}
+      this.draw();return;
+    }
     if(!owner){this.notice=this.t("saveTile");this.draw();return;}
     try{
       const data=await hass.callWS({type:"modern_shutter_lab/read",...this.base});
@@ -131,9 +135,15 @@ class ShutterRules extends HTMLElement {
     if(!this.canSave || !form.reportValidity())return;
     const status=form.querySelector("output"),fieldset=form.querySelector("fieldset");fieldset.disabled=true;
     try{
+      if(NATIVE){
+        const unchanged=this.original && ruleSignature(this.rules)===this.initialRules;
+        await saveNative(this,unchanged?null:compile(this.cover,this.rules,this.t));
+      }else{
       const plan=compile(this.cover,this.rules,this.t);
       const data=await this.hass.callWS({type:"modern_shutter_lab/save",...this.base,rules:this.rules,plan,revision:this.revision});
-      this.revision=data.revision;status.textContent=this.t("saved");
+      this.revision=data.revision;
+      }
+      status.textContent=this.t("saved");
       this.dispatchEvent(new CustomEvent("lab-saved",{detail:{appearance:this.rules.appearance||{},active:this.rules.enabled||this.rules.shade}}));
     }catch(error){status.textContent=error instanceof Error?error.message:this.detail(error);}
     finally{fieldset.disabled=false;}

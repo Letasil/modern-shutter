@@ -4,7 +4,7 @@ class ModernShutterCard extends HTMLElement {
     const covers = Object.values(hass?.states || {}).filter(s => s.entity_id.startsWith("cover."));
     const usable = covers.filter(s => !["unknown","unavailable"].includes(s.state));
     const selected = usable.find(s => Number.isFinite(s.attributes.current_position)) || usable[0] || covers[0];
-    return {lab_id:Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join(""),entity:selected?.entity_id || ""};
+    return {...(NATIVE?{}:{lab_id:Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join("")}),entity:selected?.entity_id || ""};
   }
   set preview(value){this.toggleAttribute("preview",!!value);}
   connectedCallback(){
@@ -21,13 +21,22 @@ class ModernShutterCard extends HTMLElement {
   getCardSize() { return Math.ceil(this.offsetHeight / 50) || 5; }
   setConfig(config) {
     this.baseConfig={...config};this.appearanceRequested=false;this.ruleActive=undefined;
-    this.config = {...config}; this.last = null; this.built = false; this.autoId = undefined;
+    this.config = this.displayConfig(config); this.last = null; this.built = false; this.autoId = undefined;
     this.update();
+  }
+  displayConfig(config){
+    return {show_presets:true,window_background:config.backgroundImage?"customImage":"weather",...config};
   }
   set hass(value) { this._hass = value; this.update(); }
   async loadAppearance(config){
     this.appearanceRequested=true;
     try{
+      if(NATIVE){
+        if(!this._hass.user?.is_admin || !this._hass.callApi)return;
+        const saved=await readNative(this._hass,config.entity,translator(this._hass));
+        if(saved && this.baseConfig===config)this.applyAppearance({appearance:saved.variables.msc_rules.appearance,active:saved.initial_state});
+        return;
+      }
       const data=await this._hass.callWS({type:"modern_shutter_lab/appearance",owner:config.lab_id,
         cover:config.entity,dashboard:location.pathname.split("/")[1]||"lovelace"});
       if(this.baseConfig===config)this.applyAppearance(data);
@@ -35,7 +44,7 @@ class ModernShutterCard extends HTMLElement {
   }
   applyAppearance(data){
     this.ruleActive=data.active;
-    this.config={...this.baseConfig,...data.appearance};
+    this.config=this.displayConfig({...this.baseConfig,...data.appearance});
     this.built=false;this.update();
   }
   group(h,c,t) {
@@ -96,10 +105,10 @@ class ModernShutterCard extends HTMLElement {
       <div class="state"></div><output role="status"></output><div class="controls">${[["open","chevron-up","open_cover"],["stop","stop","stop_cover"],["close","chevron-down","close_cover"]].map(([key,icon,svc])=>`<button data-svc="${svc}" title="${esc(t(key))}" aria-label="${esc(t(key))}"><ha-icon icon="mdi:${icon}"></ha-icon>${combined || c.labels===false?"":esc(t(key))}</button>`).join("")}</div></main></ha-card>
       <dialog><header><h2></h2><button class="tool" title="${esc(t("dismiss"))}" aria-label="${esc(t("dismiss"))}"><ha-icon icon="mdi:close"></ha-icon></button></header><div class="metrics"></div><section></section></dialog>`;
     const extras=root.querySelector(".extras");
-    if(combined){
+    if(c.show_buttons!==false && (combined || ["left","right"].includes(c.buttons_position))){
       const stage=root.querySelector(".stage"),rail=document.createElement("div");
       rail.className="travel-rail";rail.append(...root.querySelectorAll("[data-svc]"));
-      stage.prepend(rail);stage.classList.add("with-favorites");
+      stage.prepend(rail);stage.classList.add("with-favorites");stage.dataset.rail=c.buttons_position==="right"?"right":"left";
     }
     if(presets.length){
       for(const preset of presets){
@@ -121,7 +130,7 @@ class ModernShutterCard extends HTMLElement {
       dialog.querySelector(".metrics").hidden=view!=="settings";
       const section=dialog.querySelector("section");section.replaceChildren();
       if(validEntity(this.config.entity,["cover"])) {
-        const panel=document.createElement("modern-shutter-lab-rule-form");section.append(panel);panel.displayConfig=this.baseConfig;
+        const panel=document.createElement("modern-shutter-lab-rule-form");section.append(panel);panel.displayConfig=this.config;
         panel.addEventListener("lab-saved",event=>{
           dialog.addEventListener("close",()=>this.applyAppearance(event.detail),{once:true});
         });panel.setup(this._hass,this.config.entity,view,this.config.lab_id);
@@ -171,7 +180,7 @@ class ModernShutterCard extends HTMLElement {
   update() {
     const h = this._hass,c = this.config;
     if (!h || !c) return;
-    if(!this.appearanceRequested && c.lab_id && c.entity && !c.entities)this.loadAppearance(this.baseConfig);
+    if(!this.appearanceRequested && (NATIVE || c.lab_id) && c.entity && !c.entities)this.loadAppearance(this.baseConfig);
     const lang = h.locale?.language || h.language;
     const t = translator(h);
     const redraw = !this.built || this.lang !== lang;
@@ -182,7 +191,7 @@ class ModernShutterCard extends HTMLElement {
     if (redraw) { this.build(t); this.lang = lang; }
     this.toggleAttribute("data-example",!c.entity);
     const state = h.states[c.entity], a = state?.attributes || {};
-    const auto=this.ruleActive==null?undefined:{state:this.ruleActive?"on":"off"};
+    const auto=NATIVE && ownedState(h,c.entity) || (this.ruleActive==null?undefined:{state:this.ruleActive?"on":"off"});
     const watched = [state,auto,h.states[c.sunEntity],h.states[c.temperature],h.states[c.illuminance],h.states[c.window_sensor],h.states["sun.sun"],h.states[c.weather_entity || (c.window_background==="weather" && Object.keys(h.states).find(id=>id.startsWith("weather.")))],h.themes?.darkMode];
     if (!redraw && this.last && watched.every((value,i)=>value===this.last[i])) return;
     this.last = watched;

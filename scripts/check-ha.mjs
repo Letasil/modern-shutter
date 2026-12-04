@@ -3,6 +3,10 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { compile } from "../src/automation.js";
 
+import {compile as compileDaily} from "../lab/src/automation.js";
+import {normalizeRules as dailyRules} from "../lab/src/model.js";
+import {nativePolicy} from "../src/native-storage.js";
+
 const folder = process.argv[2];
 if (!folder) throw Error("Supply an empty test configuration directory");
 mkdirSync(folder, { recursive: true });
@@ -27,4 +31,6 @@ for(const holidayPolicy of ["weekday","weekend","custom","skip"]){
   automations.push(feature("calendar_"+holidayPolicy,{shade:false,holiday:true,holidayEntity:"binary_sensor.holiday",
     holidayPolicy,days:[3],openMode:"time",openTime:"07:00"}));
 }
+const upgraded=dailyRules({enabled:true,openMode:"time",shade:true,shadeExit:"position",tempEntity:"sensor.daily_temperature",target:42,exitPosition:88});
+automations.push({id:"daily",...nativePolicy("cover.daily",upgraded,compileDaily("cover.daily",upgraded,k=>k),k=>k)});
 writeFileSync(join(folder,"configuration.yaml"),JSON.stringify({sun:{},automation:automations}),{flag:"wx"});

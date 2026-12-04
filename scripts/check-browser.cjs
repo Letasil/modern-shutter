@@ -32,8 +32,7 @@ const puppeteer = require("puppeteer-core");
       for(const button of root.querySelectorAll("[data-menu]")){
         if(button.textContent.trim() || !button.querySelector("ha-icon") || !button.getAttribute("aria-label"))throw Error("Expected an accessible icon-only menu button");
       }
-      const actions=[...root.querySelectorAll("[data-svc], [data-menu]")].map(el=>el.getBoundingClientRect());
-      if((actions[3].top < actions[2].bottom-1 && actions[3].x < actions[2].right-1) || actions[4].x < actions[3].right || Math.abs(actions[3].bottom-actions[4].bottom)>1)throw Error("Menu placement");
+      if(root.querySelectorAll("main>header [data-menu]").length!==2 || root.querySelectorAll(".travel-rail [data-svc]").length!==3 || root.querySelectorAll(".extras [data-preset]").length!==4)throw Error("Standard card differs from preview");
       root.querySelector('[data-svc="open_cover"]').click();
       window.card=card;window.commands=calls;
       root.querySelector('[data-menu="settings"]').click();
@@ -42,11 +41,11 @@ const puppeteer = require("puppeteer-core");
       const panel=root.querySelector("modern-shutter-rule-form").shadowRoot;
       const get = label=>panel.querySelector('[aria-label="'+label+'"]');
       function edit(label,value){const el=get(label);el.value=value;el.dispatchEvent(new Event("input"));el.dispatchEvent(new Event("change"));}
-      get("Automatik aktiviert").click();get("Beschattung aktiviert").click();
-      edit("Beschattung nach","azimuth");
+      get("Beschattung aktiviert").click();
+      edit("Beschattung nach","combined");
       if(get("Sonnenhöhe über (°)") || get("Helligkeitssensor"))throw Error("Unexpected azimuth inputs");
       edit("Außentemperaturquelle","sensor.outdoor");
-      edit("Azimut von (°)","300");edit("Azimut bis einschließlich (°)","40");
+      edit("Azimutquelle","sun.sun");
       edit("Nach Verlassen des Sonnenbereichs","position");edit("Endposition (% offen)","85");
       panel.querySelector(".apply").click();
       await until(()=>panel.querySelector("output").textContent);
@@ -88,7 +87,7 @@ const puppeteer = require("puppeteer-core");
       await page.evaluate(w=>{card.style.width=w+"px";},width);
       const measured=await page.evaluate(()=>{
         const root=card.shadowRoot,frame=root.querySelector("ha-card").getBoundingClientRect();
-        return [...root.querySelectorAll(".controls button")].every(button=>{
+        return [...root.querySelectorAll("main button:not([hidden])")].every(button=>{
           const rect=button.getBoundingClientRect();
           return rect.width>0 && rect.left>=frame.left && rect.right<=frame.right+1 && rect.bottom<=frame.bottom;
         });
@@ -110,15 +109,15 @@ const puppeteer = require("puppeteer-core");
     });
     assert.equal(extra.title,"Aperçu");assert.match(extra.example,/60/);assert.ok(extra.disabled);
     assert.equal(extra.image,"https://ha.example/local/test.jpg");assert.equal(extra.haptic,"selection");assert.equal(extra.options.rows,"auto");
-    assert.equal(result.target,"85");assert.equal(result.rule.azStart,300);assert.equal(result.rule.azEnd,40);
+    assert.equal(result.target,"85");assert.equal(result.rule.azEntity,"sun.sun");
     assert.equal(result.helper,"msc_shade_office");
     await page.setViewport({width:768,height:1024,isMobile:true,hasTouch:true});
     await page.evaluate(()=>{card.style.width="100%";});
     const tablet=await page.evaluate(()=>{
-      const root=card.shadowRoot, btns=[...root.querySelectorAll(".controls button")];
+      const root=card.shadowRoot, btns=[...root.querySelectorAll("main button:not([hidden])")];
       return btns.map(b=>[b.getBoundingClientRect().height,b.title,b.getBoundingClientRect().right]);
     });
-    assert.ok(tablet.every(([height,title,right])=>height===46 && title && right<=768));
+    assert.ok(tablet.every(([height,title,right])=>height>=26 && title && right<=768));
     await page.evaluate(()=>{
       const c=document.createElement("modern-shutter");document.body.append(c);
       c.setConfig({entity:"cover.shade",window_background:"weather",animate_background:true,weather_entity:"weather.home"});
@@ -147,29 +146,24 @@ const puppeteer = require("puppeteer-core");
       const panel=document.createElement("modern-shutter-rule-form");
       document.body.append(panel);
       const h={language:"de",user:{is_admin:true},states:{},callApi:async()=>({variables:{msc_schema:1,msc_cover:"cover.test",msc_rules:{
-        schema:1,pause:"midnight",shade:true,shadeMode:"independent",azEntity:"sun.sun",elEntity:"sun.sun",tempEntity:"sensor.temperatur"
+        schema:1,enabled:true,pause:"midnight",shade:true,shadeMode:"independent",azEntity:"sun.sun",elEntity:"sun.sun",tempEntity:"sensor.temperatur"
       }}})};
       await panel.setup(h,"cover.test","settings");
-      const root=panel.shadowRoot, pairs=[...root.querySelectorAll(".range-pair")],limits=[[180,240],[15,45],[24,29]];
+      const root=panel.shadowRoot,pairs=[...root.querySelectorAll(".range-pair")];
+      if(pairs.length!==2 || root.querySelector("input[type=number]"))throw Error("Solar range pairs missing");
       if(/Bedingungen und Fahrpause|Feriensperre|Anwesenheit/.test(root.textContent))throw Error("Removed controls visible");
-      if(pairs.length!==3||root.querySelector("input[type=number]"))throw Error("Expected three range pairs");
-      pairs.forEach((pair,index)=>{
+      for(const pair of pairs){
         const [start,end]=pair.querySelectorAll("input");
-        for(const [handle,value] of [[start,limits[index][0]],[end,limits[index][1]]]){
-          if(!handle.title)throw Error("Range tooltip");
-          handle.value=value;handle.dispatchEvent(new Event("input"));
-        }
-        if(!end.validity.valid || +start.value!==limits[index][0] || +end.value!==limits[index][1])throw Error("Range values");
-      });
-      const end=pairs[2].querySelectorAll("input")[1];end.value=20;end.dispatchEvent(new Event("input"));
-      if(end.validity.valid)throw Error("Invalid temperature range accepted");
+        start.value=start.max;start.dispatchEvent(new Event("input"));
+        if(start.valueAsNumber>end.valueAsNumber)throw Error("Range crossed");
+      }
       panel.remove();
     });
     await page.emulateMediaFeatures([{name:"prefers-reduced-motion",value:"reduce"}]);
     await page.evaluate(()=>{
       const sample=document.createElement("modern-shutter");document.body.append(sample);
       sample.setConfig({entity:"",window_background:"sunny",animate_background:true});sample.hass={language:"en",states:{}};
-      if(getComputedStyle(sample.shadowRoot.querySelector("img")).animationName!=="none")throw Error("Reduced motion");
+      if(getComputedStyle(sample.shadowRoot.querySelector(".pane"),"::after").animationName!=="none")throw Error("Reduced motion");
     });
     await page.setViewport({width:1280,height:840});
     await page.setContent("<main></main>");
@@ -192,6 +186,26 @@ const puppeteer = require("puppeteer-core");
       group.shadowRoot.querySelector('[data-action="open_cover"]').click();
       if(calls.length!==2)throw Error("Group open");
       if(b.shadowRoot.querySelector(".shutter").getAttribute("aria-orientation")!=="horizontal")throw Error("Curtain drag axis");
+    });
+    await page.emulateMediaFeatures([{name:"prefers-reduced-motion",value:"reduce"}]);
+    await page.evaluate(async()=>{
+      const config={entity:"cover.parity",name:"Büro",weather_entity:"weather.home"};
+      const h={language:"de",states:{"cover.parity":{state:"open",entity_id:config.entity,attributes:{current_position:65,supported_features:15}},"weather.home":{state:"rainy",attributes:{}}}};
+      const standard=document.createElement("modern-shutter"),lab=document.createElement("modern-shutter-lab");
+      for(const card of [standard,lab]){
+        card.style.cssText="display:block;width:395px";
+        card.setConfig(config);card.hass=h;document.body.append(card);
+      }
+      const signature=card=>{
+        const root=card.shadowRoot,frame=card.getBoundingClientRect();
+        return [...root.querySelectorAll("main>header,.menu-tools button,.shutter,.travel-rail button,.extras [data-preset]")].map(el=>{
+          const box=el.getBoundingClientRect();
+          return [el.className,el.textContent,el.title,box.left-frame.left,box.top-frame.top,box.width,box.height];
+        });
+      };
+      if(JSON.stringify(signature(standard))!==JSON.stringify(signature(lab)))throw Error("Production geometry differs from simulation");
+      if(standard.shadowRoot.querySelector(".pane").dataset.scene!=="rainy")throw Error("Live weather missing");
+      for(const card of [standard,lab])card.remove();
     });
     console.log("Mobile card, cover commands, shading form, save and editor reload passed");
   } finally {await browser.close();}

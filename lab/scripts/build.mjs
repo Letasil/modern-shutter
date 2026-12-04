@@ -8,4 +8,4 @@ if (Object.values(messages).some(catalog => Object.keys(catalog).sort().join() !
 const files = ["src/model.js", "src/automation.js", "src/styles.js", "editor/form.js", "editor/editor.js", "src/appearance.js", "src/card.js"];
 const body = files.map(path => read(path).replace(/^import .*;$/gm, "").replace(/^export /gm, "")).join("\n");
 mkdirSync("dist",{recursive:true});
-writeFileSync(`dist/${name}.js`, `// Modern Shutter v${version} | MIT\n(() => {\n"use strict";\nif (customElements.get("modern-shutter-lab")) return;\nconst VERSION = ${JSON.stringify(version)};\nconst MESSAGES = ${JSON.stringify(messages)};\n${body}\n})();\n`);
+writeFileSync(`dist/${name}.js`, `// Modern Shutter v${version} | MIT\n(() => {\n"use strict";\nif (customElements.get("modern-shutter-lab")) return;\nconst NATIVE = false;\nconst VERSION = ${JSON.stringify(version)};\nconst MESSAGES = ${JSON.stringify(messages)};\n${body}\n})();\n`);
