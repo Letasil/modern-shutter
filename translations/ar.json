@@ -138,7 +138,7 @@
   "fabric_color": "لون القماش",
   "frame_color": "لون الإطار",
   "animate_background": "تحريك الخلفية",
-  "weather_entity": "مصدر الطقس",
+  "weather_entity": "كيان الطقس الحالي",
   "window_background": "خلفية النافذة",
   "protect_window": "منع الإغلاق عند فتح النافذة",
   "window_sensor": "مستشعر النافذة",

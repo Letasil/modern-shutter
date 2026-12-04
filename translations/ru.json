@@ -138,7 +138,7 @@
   "fabric_color": "Цвет полотна",
   "frame_color": "Цвет рамы",
   "animate_background": "Анимировать фон",
-  "weather_entity": "Источник погоды",
+  "weather_entity": "Сущность текущей погоды",
   "window_background": "Фон окна",
   "protect_window": "Блокировать закрытие при открытом окне",
   "window_sensor": "Датчик окна",

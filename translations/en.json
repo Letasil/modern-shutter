@@ -138,7 +138,7 @@
   "fabric_color": "Fabric colour",
   "frame_color": "Frame colour",
   "animate_background": "Animate background",
-  "weather_entity": "Weather source",
+  "weather_entity": "Current weather entity",
   "window_background": "Window background",
   "protect_window": "Block closing with window open",
   "window_sensor": "Window sensor",

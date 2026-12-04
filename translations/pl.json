@@ -138,7 +138,7 @@
   "fabric_color": "Kolor tkaniny",
   "frame_color": "Kolor ramy",
   "animate_background": "Animuj tło",
-  "weather_entity": "Źródło pogody",
+  "weather_entity": "Encja aktualnej pogody",
   "window_background": "Tło okna",
   "protect_window": "Blokuj zamykanie przy otwartym oknie",
   "window_sensor": "Czujnik okna",

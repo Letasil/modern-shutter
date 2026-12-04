@@ -187,15 +187,6 @@ class ShutterRules extends HTMLElement {
     }
     }
     if(this.view !== "schedule") {
-    section("filters");
-
-    add("presence","select","always","home","away");
-    if (r.presence !== "always") add("person","entity","person","group","binary_sensor");
-    add("vacation","entity","input_boolean","binary_sensor");
-    r.pauseOn=r.pause!=="0";
-    add("pauseOn","checkbox");
-    delete r.pauseOn;
-    if(r.pause!=="0")add("pause","number",1,1440,1);
     section("shading");
     add("shade","checkbox");
     if (r.shade) {

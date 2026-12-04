@@ -66,9 +66,9 @@ class ModernShutterCard extends HTMLElement {
   build(t) {
     const root = this.shadowRoot;
     this.drag = null;
-    root.innerHTML = `<style>${styles}</style><ha-card><img class="backdrop-image" alt="" hidden><main><header><div class="icon-reading"><ha-icon></ha-icon><bdi class="amount"></bdi></div><h2></h2><span class="window-status" hidden></span>
+    root.innerHTML = `<style>${styles}</style><ha-card><main><header><div class="icon-reading"><ha-icon></ha-icon><bdi class="amount"></bdi></div><h2></h2><span class="window-status" hidden></span>
       </header>
-      <div class="stage"><div class="shutter" role="slider" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(t("position"))}"><div class="roller-head"></div><div class="slats"></div></div></div><div class="extras"></div>
+      <div class="stage"><div class="shutter" role="slider" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(t("position"))}"><div class="pane"><img class="backdrop-image" alt="" hidden></div><div class="roller-head"></div><div class="slats"></div></div></div><div class="extras"></div>
       <div class="state"></div><output role="status"></output><div class="controls">${[["open","chevron-up","open_cover"],["stop","stop","stop_cover"],["close","chevron-down","close_cover"]].map(([key,icon,svc])=>`<button data-svc="${svc}" title="${esc(t(key))}" aria-label="${esc(t(key))}"><ha-icon icon="mdi:${icon}"></ha-icon>${this.config.labels===false?"":esc(t(key))}</button>`).join("")}<div class="menu-tools">${[["schedule","clock-outline"],["settings","cog-outline"]].map(([key,icon])=>`<button class="tool" data-menu="${key}" aria-label="${esc(t(key))}" title="${esc(t(key))}"><ha-icon aria-hidden="true" icon="mdi:${icon}"></ha-icon></button>`).join("")}</div></div></main></ha-card>
       <dialog><header><h2></h2><button class="tool" title="${esc(t("dismiss"))}" aria-label="${esc(t("dismiss"))}"><ha-icon icon="mdi:close"></ha-icon></button></header><div class="metrics"></div><section></section></dialog>`;
     const c=this.config, extras=root.querySelector(".extras");
@@ -184,7 +184,9 @@ class ModernShutterCard extends HTMLElement {
         image.onload=()=>{image.hidden=false;};image.onerror=()=>{image.hidden=true;};image.src=url.href;
       }else image.removeAttribute("src");}catch{image.removeAttribute("src");}
     }
-    image.classList.toggle("animated",c.animate_background!==false && !!c.window_background || c.animate_background===true);
+    const animated=!!source && c.animate_background!==false;
+    image.classList.toggle("animated",animated);
+    image.parentElement.dataset.effect=animated?sceneFor(c,h):"";
     q(".amount").hidden=c.show_percentage===false;
     q(".tilt").hidden=!(ready && (caps&128) && c.show_tilt!==false);
     q(".tilt").value=a.current_tilt_position??50;

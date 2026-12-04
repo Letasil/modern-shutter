@@ -16,7 +16,7 @@ for (const side of ["open","close"]) {
         assert.equal(triggers[0].offset,-7200);
         assert.equal(triggers[0].event,(side==="open") === (mode==="sun") ? "sunrise":"sunset");
       }
-      const choice = a.actions[0].choose.find(c=>c.sequence[0].action === "cover."+side+"_cover");
+      const choice = a.actions[0].choose?.find(c=>c.sequence[0].action === "cover."+side+"_cover");
       if (mode !== "off") assert.deepEqual(choice.sequence[0].target,{entity_id:"cover.office"});
       if (mode === "hybrid") {
         assert.match(choice.conditions,/strftime/);
@@ -29,8 +29,8 @@ for (const side of ["open","close"]) {
 test("day, presence, vacation, holiday and manual gates",()=>{
   const a=build({days:[1,4],holiday:true,holidayEntity:"binary_sensor.holiday",vacation:"input_boolean.vacation",presence:"away",person:"group.family",pause:"midnight"});
   const cond=a.conditions[0].value_template;
-  for (const token of ["[1,4]","binary_sensor.holiday","input_boolean.vacation","group.family","not in ['home','on']","current == 0","context.user_id"]) assert.ok(cond.includes(token));
-  assert.match(a.actions[0].choose[0].sequence[0].delay.seconds,/today_at/);
+  assert.ok(cond.includes("[1,4]") && cond.includes("binary_sensor.holiday"));
+  assert.doesNotMatch(JSON.stringify(a),/input_boolean.vacation|group.family|context.user_id/);
 });
 test("shading uses three strict thresholds and an explicit position",()=>{
   const a=build({shade:true,tempEntity:"weather.home",luxEntity:"sensor.light"});
@@ -51,7 +51,7 @@ test("helpers, empty weekdays and disabled schedules",()=>{
 test("invalid data is rejected before any write",()=>{
   for (const opts of [{schema:2},{openMode:"sun",openOffset:121},{closeMode:"time",closeTime:"25:99"},
     {openMode:"angle",openAngle:-13},{openMode:"lux",openSensor:"sensor.bad' %}"},
-    {presence:"away",person:"cover.office"},{days:[7]},{shade:true,tempEntity:"weather.home",luxEntity:"sensor.lux",target:101}]) assert.throws(()=>build(opts));
+    {days:[7]},{shade:true,tempEntity:"weather.home",luxEntity:"sensor.lux",target:101}]) assert.throws(()=>build(opts));
 });
 test("distribution, manifest, translations and repeat registration",()=>{
   const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
@@ -63,8 +63,8 @@ test("distribution, manifest, translations and repeat registration",()=>{
   const ctx=vm.createContext({HTMLElement:class {},navigator:{language:"de"},window:{},
     customElements:{get:k=>registered.get(k),define:(k,v)=>{assert.ok(!registered.has(k));registered.set(k,v);}}});
   vm.runInContext(js,ctx);vm.runInContext(js,ctx);
-  assert.equal(registered.size,3);
-  assert.equal(ctx.window.customCards.length,1);
+  assert.equal(registered.size,6);
+  assert.equal(ctx.window.customCards.length,2);
   const en=JSON.parse(read("translations/en.json")),de=JSON.parse(read("translations/de.json"));
   assert.deepEqual(Object.keys(en).sort(),Object.keys(de).sort());
 });
@@ -94,11 +94,9 @@ test("invalid azimuth and target values",()=>{
   for (const bad of [{azStart:0,azEnd:360},{azStart:45,azEnd:45},{azStart:-1},{azEnd:361},
     {shadeExit:"return"},{target:1.5},{exitPosition:101},{exitPosition:0.5}]) assert.throws(()=>build({...azimuth,...bad}));
 });
-test("manual pause and scheduled movements cancel pending return",()=>{
+test("scheduled movements cancel pending return",()=>{
   const policy=build({...azimuth,openMode:"time"});
-  const manual=policy.actions[0].choose[0];
-  assert.equal(manual.sequence[0].action,"input_boolean.turn_off");
-  assert.deepEqual(manual.sequence[1],{delay:{seconds:1800}});
+  assert.ok(!policy.triggers.some(t=>["manual","motion"].includes(t.id)));
   const scheduled=policy.actions[0].choose.find(c=>c.sequence[0].action==="cover.open_cover");
   assert.equal(scheduled.sequence[1].action,"input_boolean.turn_off");
 });

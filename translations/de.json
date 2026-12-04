@@ -138,7 +138,7 @@
   "fabric_color": "Behangfarbe",
   "frame_color": "Rahmenfarbe",
   "animate_background": "Hintergrund animieren",
-  "weather_entity": "Wetterquelle",
+  "weather_entity": "Aktuelles Wetter (Entität)",
   "window_background": "Fensterhintergrund",
   "protect_window": "Schließen bei offenem Fenster sperren",
   "window_sensor": "Fenstersensor",

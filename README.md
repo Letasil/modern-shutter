@@ -1,5 +1,15 @@
 # Modern Shutter
 
+## Modern Shutter 2.3.0
+
+- Der Fensterhintergrund im Modus „Wetter“ folgt dem aktuellen Zustand der gewählten Wetterentität und wechselt bei Zustandsänderungen. Bei fehlenden Wetterdaten bleibt das Fenster neutral.
+- Regen, Schnee, Sterne, Wolken und Gewässer erhalten passende Animationen im Fensterausschnitt. Weitere Fotos und eigene Bilder erhalten einen sanften Lichteffekt. Reduzierte Bewegung wird berücksichtigt.
+- Der Abschnitt „Bedingungen und Fahrpause“ entfällt einschließlich Anwesenheit, Feriensperre und manueller Pause. Bereits in Home Assistant gespeicherte Regeln einmal öffnen und speichern, damit auch die laufende Regel aktualisiert wird.
+- Das HACS-Modul enthält außerdem Modern Shutter Lab mit Wochentagsplänen, vier Favoriten und kombinierter Beschattung. Bestehende Karten behalten ihren Kartentyp. Für serverseitige Regeln der Lab-Karte den Begleiter aus Modern-Shutter-Lab.zip installieren. Eine zuvor manuell eingetragene Lab-JavaScript-Ressource beim Wechsel zum HACS-Modul entfernen, damit der Browser die neue Implementierung lädt.
+
+[Installationsanleitung für Modern Shutter Lab](lab/README.md)
+
+
 [![Home Assistant ab 2025.1](https://img.shields.io/badge/Home%20Assistant-2025.1%2B-18BCF2)](https://www.home-assistant.io/) [![GitHub Releases](https://img.shields.io/badge/GitHub-Releases-355E50)](https://github.com/Letasil/modern-shutter/releases)
 
 Die Modern Shutter ist eine Lovelace-Karte von [SmartSphere](https://www.smart-sphere.eu/). Damit bedienst du einen Rollladen und legst in den Kartenmenüs seine Fahrzeiten und Beschattungsregeln fest. Home Assistant führt die gespeicherten Regeln auch bei geschlossenem Dashboard aus.
@@ -8,8 +18,8 @@ Die Modern Shutter ist eine Lovelace-Karte von [SmartSphere](https://www.smart-s
 
 - Öffnen, stoppen, schließen und eine Zielposition durch Ziehen in der großen Rollografik anfahren.
 - Öffnen und Schließen unabhängig nach Uhrzeit, Sonnenereignis, Sonnenhöhe oder Helligkeit steuern. Im Hybridmodus müssen Uhrzeit und Sonnenhöhe gemeinsam passen.
-- Wochentage auswählen, Feiertage oder Ferien ausnehmen und Fahrten an die Anwesenheit koppeln.
-- Nach Azimutbereich und Außentemperatur beschatten und am Bereichsende eine optionale Endposition anfahren. Nach manueller Bedienung lässt sich die Automatik zeitweise pausieren.
+- Wochentage auswählen, Feiertage berücksichtigen.
+- Nach Azimutbereich und Außentemperatur beschatten und am Bereichsende eine optionale Endposition anfahren.
 - Messwerte und Automatikstatus einblenden. Die Glasoberfläche folgt dem hellen oder dunklen Dashboard-Theme. Karte und Editor folgen der HA-Sprache (Deutsch, Englisch, Spanisch, Französisch, Niederländisch, Polnisch, Russisch, Türkisch und Arabisch).
 
 Die Glasoptik ist standardmäßig aktiv. Halbtransparente Flächen lassen den Dashboard-Hintergrund durchscheinen. Ein Hintergrundfilter mit 14 px Weichzeichnung, eine feine innere Lichtkante und ein weicher Schatten geben der Karte Tiefe. Auf einem einfarbigen Hintergrund fällt die Weichzeichnung entsprechend dezent aus.
@@ -20,9 +30,9 @@ Im Zahnrad **Beschattung aktiviert** einschalten und **Unabhängige Auslöser** 
 
 Eine Quelle, die in ihren Bereich eintritt, löst die Beschattung aus. Leere und nicht verfügbare Quellen liefern keinen Messwert. Bei **Endposition** speichert Home Assistant den aktiven Beschattungsvorgang. Verlässt eine verfügbare Quelle ihren Bereich, fährt der Behang einmal zur gewählten Endposition. Danach ist der Vorgang abgeschlossen. **Position halten** belässt den Behang nach der Beschattung an seiner Position. Die bisherigen Kombinationen aus Sonnenbereich und Temperatur sowie der ältere Luxmodus stehen weiterhin zur Verfügung.
 
-## Feiertage und manuelle Bedienung
+## Feiertage
 
-Unter der Uhr lassen sich für einen Feiertagssensor (`on` bedeutet Feiertag) vier Verhaltensweisen wählen. **Aussetzen** erhält die bisherige Feiertagssperre. **Wie Werktag** verwendet den heutigen Wochentag. **Wie Wochenende** erlaubt die Regel, wenn Samstag oder Sonntag ausgewählt ist. **Eigene Regeln** bietet eine Öffnungszeit, eine Schließzeit und einen Schalter für die Beschattung. Diese drei Alternativen ändern die Behandlung von Feiertagen, die auf Montag bis Freitag fallen. Im Zahnrad lässt sich die Fahrpause nach manueller Bedienung ausschalten oder zwischen 1 und 1.440 Minuten einstellen. Gespeicherte Regeln mit „bis Mitternacht“ behalten ihre Wirkung.
+Unter der Uhr lassen sich für einen Feiertagssensor (`on` bedeutet Feiertag) vier Verhaltensweisen wählen. **Aussetzen** erhält die bisherige Feiertagssperre. **Wie Werktag** verwendet den heutigen Wochentag. **Wie Wochenende** erlaubt die Regel, wenn Samstag oder Sonntag ausgewählt ist. **Eigene Regeln** bietet eine Öffnungszeit, eine Schließzeit und einen Schalter für die Beschattung. Diese drei Alternativen ändern die Behandlung von Feiertagen, die auf Montag bis Freitag fallen.
 
 ## Behangtypen, Gruppen und Darstellung
 
@@ -154,7 +164,7 @@ Im Kartenkatalog verwendet die Vorschau bevorzugt einen verfügbaren Antrieb mit
 
 Die Grafik in der Mitte zeigt die Öffnung des Rollladens. Per Maus oder Finger den Behang nach oben oder unten ziehen. Während des Ziehens zeigt das Prozentfeld unter dem kleinen Icon den Zielwert. Erst beim Loslassen sendet sie einen Positionsbefehl. **0 % ist geschlossen, 100 % ist vollständig geöffnet.** Mit der Tastatur ändern Pfeil hoch/runter den Wert um einen Prozentpunkt, Bild hoch/runter um zehn. Pos1 und Ende wählen die Endlagen.
 
-Uhr und Zahnrad liegen nebeneinander unten rechts in der Bedienleiste. Die **Uhr** öffnet Fahrzeiten, Öffnungs- und Schließregeln sowie Wochentage und Feiertage. Das **Zahnrad** öffnet verfügbare Messwerte, Anwesenheit, Ferien, manuelle Pause und Beschattung. Beide Dialoge bieten den Automatikschalter und speichern über **Regeln in Home Assistant speichern**. Dafür sind Administratorrechte erforderlich. Im visuellen Dashboard-Editor bleiben Entitäten, Name, Icon und das vollständige Regelformular erreichbar.
+Uhr und Zahnrad liegen nebeneinander unten rechts in der Bedienleiste. Die **Uhr** öffnet Fahrzeiten, Öffnungs- und Schließregeln sowie Wochentage und Feiertage. Das **Zahnrad** öffnet verfügbare Messwerte, und Beschattung. Beide Dialoge bieten den Automatikschalter und speichern über **Regeln in Home Assistant speichern**. Dafür sind Administratorrechte erforderlich. Im visuellen Dashboard-Editor bleiben Entitäten, Name, Icon und das vollständige Regelformular erreichbar.
 
 Alle numerischen Einstellungen verwenden Slider. Fahrzeiten werden minutengenau angezeigt. Vorhandene Zeit- und Zahlenhelfer haben weiter Vorrang. Für **Sonnenposition**, **Zeit + Sonnenposition** und die positionsabhängige Beschattung sind **Nur Azimut**, **Nur Elevation** und **Azimut und Elevation** auswählbar. Jeder Bereich hat zwei einzeln fokussierbare Griffe mit sichtbaren Grenzwerten. Azimut darf über Norden laufen, Elevation muss aufsteigend sein. Beispiel: 180°–240° und 15°–45° erfordert gleichzeitig beide Bereiche einschließlich ihrer Grenzen. Fehlt eine benötigte Koordinate, entfällt die Auswertung einschließlich einer Endfahrt.
 
@@ -174,7 +184,7 @@ Pro Cover wird genau eine Automation mit der ID `msc_v1_<Objekt-ID>` angelegt. M
 
 Zeithelfer (`input_datetime`, nur Uhrzeit) und Grenzwerthelfer (`input_number`) ersetzen den jeweiligen festen Wert. Solarregeln verwenden `sun.sun`. Ein optionaler Einstrahlungssensor im Einstellungsdialog dient der Anzeige.
 
-Wochentage, Anwesenheit, Feiertagssensor und Feriensperre werden bei jedem automatischen Auslöser geprüft. Eine leere Wochentagsauswahl sperrt alle Fahrten. Beim Feiertagssensor bedeutet **ein** Feiertag, beim Ferienhelfer **ein** Ferien. Für Anwesenheit gelten `home` und `on` als zuhause. Fehlende oder nicht verfügbare Filterwerte sperren die Fahrt. Ein späterer Filterwechsel holt verpasste Fahrten nicht nach.
+Wochentage und Feiertagssensor werden bei jeder automatischen Fahrt geprüft.
 
 ### Wie die Karte Helligkeit auswertet
 
@@ -187,7 +197,7 @@ Im Einstellungsdialog zeigt **Beleuchtungsstärke** den Zustand und die Einheit 
 | Beschattung nach Lux, Sonnenhöhe und Außentemperatur | Sobald alle drei Werte gleichzeitig **über** ihren Schwellen liegen. Bei den Standardwerten sind das mehr als 10.000 lx, mehr als 20° Sonnenhöhe und mehr als 26 °C. |
 | Beschattung nach Azimut und Außentemperatur | Für diese Regel zählen der Azimutbereich und die Temperatur. Die gemessene Helligkeit hat keinen Einfluss. |
 
-Home Assistant reagiert auf den Wechsel der jeweiligen Bedingung von falsch auf wahr. Weitere Messungen auf derselben Seite der Schwelle lösen keine weitere Fahrt aus. Nichtnumerische Zustände wie `unknown` oder `unavailable` erfüllen die Luxbedingung nicht. Kehrt ein gültiger Wert zurück, kann er die Bedingung erneut erfüllen. Für die Fahrt gelten zusätzlich die konfigurierten Zeitplanfilter und eine etwaige manuelle Pause.
+Home Assistant reagiert auf den Wechsel der jeweiligen Bedingung von falsch auf wahr. Weitere Messungen auf derselben Seite der Schwelle lösen keine weitere Fahrt aus. Nichtnumerische Zustände wie `unknown` oder `unavailable` erfüllen die Luxbedingung nicht. Kehrt ein gültiger Wert zurück, kann er die Bedingung erneut erfüllen. Für die Fahrt gelten zusätzlich die konfigurierten Zeitplanfilter.
 
 ### Beispiel für eine Südfassade
 
@@ -195,7 +205,7 @@ Unter **Zahnrad → Beschattung** die Beschattung aktivieren und **Sonnenpositio
 
 - **Beginn:** Die Sonne steht im Bereich und die Temperatur liegt strikt über der Schwelle. Auch ein späterer Temperaturanstieg innerhalb des Bereichs kann die Fahrt auslösen. Beide Winkelgrenzen zählen zum Bereich. 0° und 360° stehen für Norden, 90° für Osten. Ein Bereich von 310° bis 45° verläuft über Norden.
 - **Ende:** Unter **Nach Verlassen des Sonnenbereichs** entweder **Position beibehalten** wählen oder **Endposition anfahren** und den Öffnungsgrad eingeben, etwa 100 %. Bei genau 240° bleibt die Beschattung aktiv. Erst außerhalb des Bereichs folgt die Endfahrt. Eine Abkühlung allein beendet den Zyklus nicht.
-- **Nur nach ausgelöster Beschattung:** Für die Endfahrt legt die Karte beim Speichern automatisch einen Schalterhelfer pro Rollladen an. Er merkt sich den erfolgreichen Fahrbefehl auch über einen regulären HA-Neustart hinweg. Eine spätere Zeitplanfahrt oder erkannte manuelle Übersteuerung mit aktivierter Pause verwirft die vorgemerkte Endfahrt. Sperrt beim Verlassen des Bereichs ein Kalender- oder Anwesenheitsfilter, entfällt die Endfahrt.
+- **Nur nach ausgelöster Beschattung:** Für die Endfahrt legt die Karte beim Speichern automatisch einen Schalterhelfer pro Rollladen an. Er merkt sich den erfolgreichen Fahrbefehl auch über einen regulären HA-Neustart hinweg. Eine spätere Zeitplanfahrt verwirft die vorgemerkte Endfahrt. Sperrt beim Verlassen des Bereichs ein Kalenderfilter, entfällt die Endfahrt.
 - **Bisherige Beschattungsregeln:** Bestehende Einstellungen verwenden weiter den Modus **Lux, Sonnenhöhe und Außentemperatur** mit drei Schwellenwerten. Die neue Azimutsteuerung lässt sich im selben Formular auswählen.
 
 Für eine tägliche Fahrt um 07:00 Uhr und eine Schließfahrt 30 Minuten nach Sonnenuntergang **Öffnen nach → Uhrzeit → 07:00** und **Schließen nach → Sonnenuntergang → +30** einstellen. Sonnenaufgang und Sonnenuntergang stehen für beide Fahrtrichtungen zur Verfügung.
@@ -215,6 +225,6 @@ Ein geprüfter Merge nach `main` mit Commit-Titel beginnend mit `[release] ` ver
 
 ## English quick start
 
-Add this repository to HACS as a **Dashboard** repository, download it and reload the dashboard. Add **Modern Shutter**, select a cover and use the clock for schedules or the gear for shading and general rules. Choose schedules, weekday and presence conditions, a manual override duration or shading thresholds. An administrator must select **Save rules to Home Assistant** to deploy the native automation. Schedules continue to run with all dashboards closed. The visual editor shares the same server-side rule form. Position means percent open. Removing a card leaves the server automation in place.
+Add this repository to HACS as a **Dashboard** repository, download it and reload the dashboard. Add **Modern Shutter**, select a cover and use the clock for schedules or the gear for shading and general rules. Choose schedules, weekdays, holiday policies or shading thresholds. An administrator must select **Save rules to Home Assistant** to deploy the native automation. Schedules continue to run with all dashboards closed. The visual editor shares the same server-side rule form. Position means percent open. Removing a card leaves the server automation in place.
 
 Die Versionshistorie steht im [Changelog](CHANGELOG.md). Das Projekt verwendet die [MIT-Lizenz](LICENSE).

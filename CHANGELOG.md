@@ -1,5 +1,13 @@
 # Changelog
 
+## Modern Shutter 2.3.0
+
+- Der Fensterhintergrund im Modus „Wetter“ folgt dem aktuellen Zustand der gewählten Wetterentität und wechselt bei Zustandsänderungen. Bei fehlenden Wetterdaten bleibt das Fenster neutral.
+- Regen, Schnee, Sterne, Wolken und Gewässer erhalten passende Animationen im Fensterausschnitt. Weitere Fotos und eigene Bilder erhalten einen sanften Lichteffekt. Reduzierte Bewegung wird berücksichtigt.
+- Der Abschnitt „Bedingungen und Fahrpause“ entfällt einschließlich Anwesenheit, Feriensperre und manueller Pause. Bereits in Home Assistant gespeicherte Regeln einmal öffnen und speichern, damit auch die laufende Regel aktualisiert wird.
+- Das HACS-Modul enthält außerdem Modern Shutter Lab mit Wochentagsplänen, vier Favoriten und kombinierter Beschattung. Bestehende Karten behalten ihren Kartentyp. Für serverseitige Regeln der Lab-Karte den Begleiter aus Modern-Shutter-Lab.zip installieren. Eine zuvor manuell eingetragene Lab-JavaScript-Ressource beim Wechsel zum HACS-Modul entfernen, damit der Browser die neue Implementierung lädt.
+
+
 ## Modern Shutter 2.2.0
 
 - Die Prozentanzeige sitzt wieder zentriert unter dem kleinen Icon im Kartenkopf. Beim Ziehen wächst sie um ihren Mittelpunkt. Ein Loslassen sendet einen Positionsbefehl und setzt die Anzeige auf Normalgröße zurück.

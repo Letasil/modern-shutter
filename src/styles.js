@@ -15,6 +15,22 @@ button,select,input{font:inherit;color:inherit}button,select,input:not([type=che
 details{border-top:1px solid var(--line);padding:0 16px}summary{cursor:pointer;min-height:48px;font-size:.89rem;font-weight:550;list-style:none}summary::-webkit-details-marker{display:none}summary:before{content:'▸';color:var(--accent)}details[open]>summary:before{content:'▾'}.version{margin-left:auto;font-size:.69rem;font-weight:400}
 fieldset{border:0;padding:0;margin:0;min-width:0}h4{margin:18px 0 8px;font-size:1rem}.field{display:grid;gap:4px;margin:10px 0;font-size:.9rem}.field input,.field select,.field ha-entity-picker{width:100%;min-width:0}.field option{background:var(--card-background-color,Canvas);color:var(--primary-text-color,CanvasText)}
 .toggle{display:flex;justify-content:space-between}.toggle input{width:20px;height:20px}.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.days button{padding:4px 0}.days button[aria-pressed=true],.apply{background:color-mix(in srgb,var(--accent) 27%,transparent)}.apply{width:100%;margin:15px 0 5px}output:not(:empty){display:block;padding:9px 0}.editor{padding:4px 8px}form{padding:0 0 12px}
+
+.pane{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}.pane .backdrop-image{opacity:1}.shutter[data-grid=true]:before{z-index:1}.slats{z-index:2}
+@media(prefers-reduced-motion:no-preference){
+ .pane[data-effect]:not([data-effect=""])::after{content:"";position:absolute;inset:-48px;pointer-events:none;background:radial-gradient(ellipse at 30% 20%,#fff5,transparent 58%);animation:pane-glow 7s ease-in-out infinite alternate}
+ .pane[data-effect=rainy]::after,.pane[data-effect=waterfall]::after{background:linear-gradient(102deg,transparent 46%,#d4ebffb0 48%,transparent 53%) 0 0/19px 36px;mask-image:repeating-linear-gradient(0deg,#000 0 9px,transparent 17px 36px);animation:pane-rain .65s linear infinite}
+ .pane[data-effect=snowy]::after{background:radial-gradient(circle at 30% 20%,#fff 1px,transparent 2.4px) 0 0/37px 43px,radial-gradient(circle at 70% 65%,#fffc 1px,transparent 2px) 0 0/37px 43px;animation:pane-snow 3s linear infinite}
+ .pane[data-effect=night]::after{background:radial-gradient(circle at 28% 22%,white .7px,transparent 1.8px) 0 0/67px 51px,radial-gradient(circle at 76% 57%,#d6ecff 1px,transparent 2px) 0 0/83px 69px;animation:pane-glow 2.3s ease-in-out infinite alternate}
+ .pane:is([data-effect=lake],[data-effect=sea])::after{background:repeating-linear-gradient(177deg,transparent 0 8px,#ecfaff55 9px,transparent 11px);mask-image:linear-gradient(transparent 55%,black);animation:pane-ripples 4s ease-in-out infinite alternate}
+ .pane:is([data-effect=cloudy],[data-effect=sky],[data-effect=mountains])::after{background:radial-gradient(ellipse at 36% 35%,#fff6,transparent 50%);animation:pane-clouds 12s ease-in-out infinite alternate}
+}
+@keyframes pane-glow{from{opacity:.13}to{opacity:.9}}
+@keyframes pane-rain{to{transform:translate(-19px,36px)}}
+@keyframes pane-snow{to{transform:translate(0,43px)}}
+@keyframes pane-ripples{to{transform:translateY(7px);opacity:.28}}
+@keyframes pane-clouds{to{transform:translateX(32px);opacity:.35}}
+
 @media(prefers-reduced-motion:reduce){.blind{transition:none}}
 
 [hidden]{display:none!important}header h2{flex:1}.tool{display:grid;place-items:center;min-height:38px;min-width:38px;padding:5px;border-radius:50%;--mdc-icon-size:19px}
@@ -58,6 +74,22 @@ button{transition:background .18s,box-shadow .18s,transform .12s}button:enabled:
 .extras,.group-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.extras:has(:not([hidden])){margin-bottom:10px}.tilt{width:100%}.members{display:grid;gap:10px}.members.compact{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}.collection h2:empty,.group-actions:empty{display:none}.collection h2,.group-actions{margin-bottom:8px}
 @container(min-width:300px){main:is([data-side=left],[data-side=right]){display:grid;grid-template-columns:auto 1fr;gap:8px}main:is([data-side=left],[data-side=right])>:not(.controls,.stage){grid-column:1/-1}main:is([data-side=left],[data-side=right]) .controls{display:contents}main:is([data-side=left],[data-side=right]) .stage{grid-row:2/5;grid-column:2}main[data-side=right]{grid-template-columns:1fr auto}main[data-side=right] .stage{grid-column:1}main:is([data-side=left],[data-side=right]) [data-svc]{grid-column:1;align-self:center}main[data-side=right] [data-svc]{grid-column:2}main:is([data-side=left],[data-side=right]) [data-svc]:nth-child(1){grid-row:2}main:is([data-side=left],[data-side=right]) [data-svc]:nth-child(2){grid-row:3}main:is([data-side=left],[data-side=right]) [data-svc]:nth-child(3){grid-row:4}main:is([data-side=left],[data-side=right]) .menu-tools{grid-column:1/-1;justify-self:end}}
 @keyframes shutter-pan{from{transform:scale(1.02)}to{transform:scale(1.13) translateX(1%)}}
-@media(prefers-reduced-motion:no-preference){.backdrop-image.animated{animation:shutter-pan 24s ease-in-out infinite alternate}.shutter.moving .roller-head{box-shadow:0 2px 6px var(--accent)}}
+@media(prefers-reduced-motion:no-preference){.shutter.moving .roller-head{box-shadow:0 2px 6px var(--accent)}}
+
+.pane{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}.pane .backdrop-image{opacity:1}.shutter[data-grid=true]:before{z-index:1}.slats{z-index:2}
+@media(prefers-reduced-motion:no-preference){
+ .pane[data-effect]:not([data-effect=""])::after{content:"";position:absolute;inset:-48px;pointer-events:none;background:radial-gradient(ellipse at 30% 20%,#fff5,transparent 58%);animation:pane-glow 7s ease-in-out infinite alternate}
+ .pane[data-effect=rainy]::after,.pane[data-effect=waterfall]::after{background:linear-gradient(102deg,transparent 46%,#d4ebffb0 48%,transparent 53%) 0 0/19px 36px;mask-image:repeating-linear-gradient(0deg,#000 0 9px,transparent 17px 36px);animation:pane-rain .65s linear infinite}
+ .pane[data-effect=snowy]::after{background:radial-gradient(circle at 30% 20%,#fff 1px,transparent 2.4px) 0 0/37px 43px,radial-gradient(circle at 70% 65%,#fffc 1px,transparent 2px) 0 0/37px 43px;animation:pane-snow 3s linear infinite}
+ .pane[data-effect=night]::after{background:radial-gradient(circle at 28% 22%,white .7px,transparent 1.8px) 0 0/67px 51px,radial-gradient(circle at 76% 57%,#d6ecff 1px,transparent 2px) 0 0/83px 69px;animation:pane-glow 2.3s ease-in-out infinite alternate}
+ .pane:is([data-effect=lake],[data-effect=sea])::after{background:repeating-linear-gradient(177deg,transparent 0 8px,#ecfaff55 9px,transparent 11px);mask-image:linear-gradient(transparent 55%,black);animation:pane-ripples 4s ease-in-out infinite alternate}
+ .pane:is([data-effect=cloudy],[data-effect=sky],[data-effect=mountains])::after{background:radial-gradient(ellipse at 36% 35%,#fff6,transparent 50%);animation:pane-clouds 12s ease-in-out infinite alternate}
+}
+@keyframes pane-glow{from{opacity:.13}to{opacity:.9}}
+@keyframes pane-rain{to{transform:translate(-19px,36px)}}
+@keyframes pane-snow{to{transform:translate(0,43px)}}
+@keyframes pane-ripples{to{transform:translateY(7px);opacity:.28}}
+@keyframes pane-clouds{to{transform:translateX(32px);opacity:.35}}
+
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 `;

@@ -1,0 +1,10 @@
+{
+  "name": "modern-shutter-lab",
+  "version": "2.3.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test"
+  }
+}

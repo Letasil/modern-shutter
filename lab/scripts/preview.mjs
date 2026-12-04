@@ -1,0 +1,23 @@
+import {readFileSync,writeFileSync} from "node:fs";
+const js=readFileSync("dist/modern-shutter-lab.js","utf8");
+const {title}=JSON.parse(readFileSync("translations/de.json"));
+writeFileSync("dist/vorschau.html",`<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+<style>html{color-scheme:dark;background:#161b20;color:#e4e6eb;font:16px system-ui}body{margin:0;padding:24px;min-height:80vh}modern-shutter-lab{display:block;width:min(100%,395px);margin:auto;--card-background-color:#22282c;--primary-text-color:#edf0f4;--secondary-text-color:#b4bdc5;--primary-color:#16a5db}ha-icon{display:inline-grid;place-items:center}</style>
+<script>${js.replace(/<\/script/gi,"<\\/script")}</script><modern-shutter-lab></modern-shutter-lab><script>
+customElements.define("ha-icon",class extends HTMLElement{
+ static get observedAttributes(){return ["icon"]}
+ attributeChangedCallback(){this.textContent=({"mdi:window-shutter":"▤","mdi:chevron-up":"⌃","mdi:chevron-down":"⌄","mdi:clock-outline":"◷","mdi:cog-outline":"⚙","mdi:stop":"■","mdi:close":"×"})[this.getAttribute("icon")]||"▤"}
+});
+const card=document.querySelector("modern-shutter-lab"),id="cover.demo";
+const samplestate=(entity_id,state,attributes={})=>({entity_id,state,attributes});
+const h={language:navigator.language,locale:{language:navigator.language},user:{is_admin:true},themes:{darkMode:true},states:{
+ [id]:samplestate(id,"open",{friendly_name:"Modern Shutter Lab",current_position:65,supported_features:15}),
+ "sensor.azimuth":samplestate("sensor.azimuth","200"),"sensor.elevation":samplestate("sensor.elevation","25"),
+ "sensor.temperature":samplestate("sensor.temperature","28"),"binary_sensor.workday":samplestate("binary_sensor.workday","on"),
+ "weather.demo":samplestate("weather.demo","sunny",{supported_features:2}),
+ "sun.sun":samplestate("sun.sun","above_horizon",{azimuth:200,elevation:25})}};
+let rules={shade:true,shadeMode:"combined",azEntity:"sensor.azimuth",elEntity:"sensor.elevation",tempEntity:"sensor.temperature",enabled:true,days:[0,1,2,3,4],openMode:"timeSolar"},revision=0;
+h.callWS=async m=>{if(m.type.endsWith("/save")){rules=structuredClone(m.rules);revision++}return m.type.endsWith("/appearance")?{appearance:rules.appearance||{},active:rules.shade||rules.enabled}:{rules:structuredClone(rules),revision}};
+h.callService=async(domain,svc,data)=>{const a=h.states[id].attributes,p=data.position??({open_cover:100,close_cover:0})[svc]??a.current_position;h.states[id]=samplestate(id,p?"open":"closed",{...a,current_position:p});card.hass=h};
+card.setConfig({entity:id,lab_id:"preview",show_presets:true,window_background:"weather",weather_entity:"weather.demo"});card.hass=h;
+</script></html>`);

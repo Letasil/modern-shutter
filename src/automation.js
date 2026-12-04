@@ -24,13 +24,6 @@ export function compile(cover, options, t) {
   const holidayDay = {skip:"false",weekday:regular,weekend:"(5 in "+days+" or 6 in "+days+")",custom:"true"}[r.holidayPolicy];
   const gate = [r.enabled ? "true" : "false", "has_value(" + c + ")", "("+holidayDay+" if "+holiday+" else "+regular+")"];
   if (r.holiday && r.holidayEntity && r.holidayPolicy === "skip") gate.push("not is_state('"+r.holidayEntity+"', 'on')");
-  if (r.vacation) gate.push("is_state(" + entity(r.vacation, ["input_boolean","binary_sensor"], "vacation") + ", 'off')");
-  requireValue(["always","home","away"].includes(r.presence), "presence");
-  if (r.presence !== "always") {
-    const id = entity(r.person, ["group","person","binary_sensor"], "person");
-    gate.push("has_value(" + id + ")");
-    gate.push("states(" + id + ") " + (r.presence === "away" ? "not " : "") + "in ['home','on']");
-  }
   const solar = "state_attr('sun.sun','elevation')";
   function compare(left, sign, right) {
     return "(is_number(" + left + ") and is_number(" + right + ") and (" + left + "|float(0)) " + sign + " (" + right + "|float(0)))";
@@ -191,25 +184,9 @@ export function compile(cover, options, t) {
       ]});
     }
   }
-  requireValue((r.pause === "midnight" || /^\d{1,4}$/.test(r.pause) && +r.pause <= 1440), "pause");
-  const manual = "trigger.id in ['manual','motion']";
-  if (r.pause !== "0") {
-    triggers.push({trigger:"event",event_type:"call_service",event_data:{domain:"cover"},id:"manual"},
-      {trigger:"state",entity_id:cover,id:"motion"});
-    const seconds = r.pause === "midnight" ? template("((today_at('00:00') + timedelta(days=1)) - now()).total_seconds()|round(0,'ceil')|int") : Number(r.pause)*60;
-    choices.unshift({conditions:template(manual),sequence:[...(tracked ? [mark(false)] : []),{delay:{seconds}}]});
-  }
   // A disabled or empty policy still needs a syntactically valid trigger and action.
   if (!triggers.length) triggers.push({trigger:"homeassistant",event:"start",id:"idle"});
-  const moving = "trigger.from_state is not none and trigger.to_state is not none and trigger.from_state.state not in ['unknown','unavailable'] and trigger.to_state.state in ['opening','closing','open','closed'] and (trigger.from_state.state != trigger.to_state.state or trigger.from_state.attributes.get('current_position') != trigger.to_state.attributes.get('current_position'))";
-  const explicit = "trigger.id == 'manual' and trigger.event.context.user_id is not none and trigger.event.data.service in ['open_cover','close_cover','stop_cover','toggle','set_cover_position'] and "+c+" in ([trigger.event.data.service_data.get('entity_id')] if trigger.event.data.service_data.get('entity_id') is string else trigger.event.data.service_data.get('entity_id',[]) or [])";
-  const physical = "trigger.id == 'motion' and "+moving+" and trigger.to_state.context.parent_id is none and (trigger.to_state.context.user_id is not none or this.attributes.current == 0)";
-  // A short guard after automatic travel absorbs uncorrelated device position reports.
-  for (const choice of choices.filter(x => (x.sequence[0].action?.startsWith("cover.") || x.sequence[0].if) && r.pause !== "0")) {
-    choice.sequence.push({delay:{seconds:2}}, {wait_template:template("states("+c+") not in ['opening','closing']"),timeout:"00:03:00",continue_on_timeout:true}, {delay:{seconds:1}});
-  }
-  const allowed = exitAllowed + " or (" + explicit + ") or (" + physical + ") or (" + gate.join(" and ") +
-    " and not (" + manual + ") and this.attributes.current == 0 and trigger.id != 'idle' and not trigger.id.startswith('shade_end'))";
+  const allowed=exitAllowed+" or ("+gate.join(" and ")+" and this.attributes.current == 0 and trigger.id != 'idle' and not trigger.id.startswith('shade_end'))";
   return {alias:t("automationName")+" · "+cover, description:t("managed"),mode:"restart",initial_state:r.enabled,variables:{msc_schema:1,msc_cover:cover,msc_rules:r},
     triggers, conditions:[{condition:"template",value_template:template(allowed)}], actions:choices.length?[{choose:choices}]:[{stop:t("off")}]};
 }
