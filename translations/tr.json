@@ -185,5 +185,11 @@
   "fabric_color_dark": "Kumaş rengi · Koyu tema",
   "windowOpen": "Pencere açık",
   "angleUnit": "°",
-  "celsiusUnit": " °C"
+  "celsiusUnit": " °C",
+  "forest": "Orman",
+  "desert": "Çöl",
+  "lake": "Göl",
+  "waterfall": "Şelale",
+  "sunrise": "Gün doğumu",
+  "customImage": "Özel görsel"
 }

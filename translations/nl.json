@@ -185,5 +185,11 @@
   "fabric_color_dark": "Doekkleur · Donker thema",
   "windowOpen": "Raam open",
   "angleUnit": "°",
-  "celsiusUnit": " °C"
+  "celsiusUnit": " °C",
+  "forest": "Bos",
+  "desert": "Woestijn",
+  "lake": "Meer",
+  "waterfall": "Waterval",
+  "sunrise": "Zonsopkomst",
+  "customImage": "Eigen afbeelding"
 }

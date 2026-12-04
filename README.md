@@ -7,6 +7,8 @@
 - Der Abschnitt „Bedingungen und Fahrpause“ entfällt einschließlich Anwesenheit, Feriensperre und manueller Pause. Bereits in Home Assistant gespeicherte Regeln einmal öffnen und speichern, damit auch die laufende Regel aktualisiert wird.
 - Das HACS-Modul enthält außerdem Modern Shutter Lab mit Wochentagsplänen, vier Favoriten und kombinierter Beschattung. Bestehende Karten behalten ihren Kartentyp. Für serverseitige Regeln der Lab-Karte den Begleiter aus Modern-Shutter-Lab.zip installieren. Eine zuvor manuell eingetragene Lab-JavaScript-Ressource beim Wechsel zum HACS-Modul entfernen, damit der Browser die neue Implementierung lädt.
 
+![Modern Shutter Lab im Dashboard](docs/screenshots/lab.png)
+
 [Installationsanleitung für Modern Shutter Lab](lab/README.md)
 
 
@@ -66,7 +68,7 @@ presets:
 | `slats_color`, `fabric_color`, `frame_color` | CSS-Farben. Mit `_light` und `_dark` je Theme überschreibbar. |
 | `window_background` | Standard `off`. Fotomotive für Sonne, Wolken, Regen, Schnee, Abend, Berge, Meer und Nacht. `weather` folgt der Wetterentität, `auto` dem Sonnenstand. Eingebaute Fotos werden bei Verwendung von images.unsplash.com geladen. |
 | `weather_entity`, `animate_background` | Wetterquelle und sanfte Bewegung des Hintergrunds. Reduzierte Bewegung des Betriebssystems wird respektiert. |
-| `backgroundImage` | Eigenes Bild, z. B. `/local/bilder/fenster.jpg`. Hat Vorrang vor den Fotomotiven. |
+| `backgroundImage` | Eigenes Bild, z. B. `/local/bilder/fenster.jpg`. Wird ohne ausgewähltes Motiv verwendet. |
 
 Funktionsreferenz für die Behangtypen und die Gruppensteuerung ist die [Modern Shutter Card von Oren Sharon](https://github.com/sharonoren1/modern-shutter-card). Die Kartenkennung dieses Projekts bleibt `custom:modern-shutter`.
 
@@ -153,7 +155,7 @@ showAuto: true
 | `sunEntity` | leer | Sonnenhöhe aus `sun.sun` oder Messwert eines Einstrahlungssensors |
 | `temperature` | leer | Temperatur aus `sensor.*` oder `weather.*` |
 | `illuminance` | leer | Messwert eines Helligkeitssensors |
-| `backgroundImage` | leer | Eigenes Kartenhintergrundbild als Bild-URL, z. B. `/local/bilder/wohnzimmer.jpg` |
+| `backgroundImage` | leer | Eigenes Fensterbild als Bild-URL, z. B. `/local/bilder/wohnzimmer.jpg` |
 | `showAuto` | `true` | Automatikstatus im Einstellungsdialog einblenden |
 
 ## Bedienung
@@ -210,7 +212,6 @@ Unter **Zahnrad → Beschattung** die Beschattung aktivieren und **Sonnenpositio
 
 Für eine tägliche Fahrt um 07:00 Uhr und eine Schließfahrt 30 Minuten nach Sonnenuntergang **Öffnen nach → Uhrzeit → 07:00** und **Schließen nach → Sonnenuntergang → +30** einstellen. Sonnenaufgang und Sonnenuntergang stehen für beide Fahrtrichtungen zur Verfügung.
 
-**Manuelle Übersteuerung** pausiert anstehende Fahrten bei einem Benutzerbefehl für das Cover oder einer erkennbaren Positions-/Fahrzustandsänderung am Gerät. Ein erneuter direkter Benutzerbefehl startet die Pause neu. Für physische Taster ist die Zuordnung von den Kontext- und Zustandsmeldungen der Integration abhängig. Während einer automatischen Fahrt werden kontextlose Rückmeldungen kurz ausgeblendet. Eine laufende Pause endet beim Neustart von HA oder Neuladen der Automation. Fahrten, die in die Pause fallen, werden übersprungen.
 
 ## Entwicklung und Releases
 

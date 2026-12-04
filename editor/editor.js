@@ -27,7 +27,7 @@ class ModernShutterEditor extends HTMLElement {
     summary.textContent=t("settings");options.append(summary);box.append(options);
     const appearance={cover_type:["select","auto","shutter","curtain","curtain_left","curtain_right","roller","venetian"],
       labels:["checkbox"],show_window_grid:["checkbox"],show_percentage:["checkbox"],invert_position:["checkbox"],
-      buttons_position:["select","auto","left","right"],window_background:["select","off","weather","auto","sunny","sky","cloudy","rainy","snowy","sea","sunset","mountains","night"],
+      buttons_position:["select","auto","left","right"],window_background:["select",...sceneOptions,"customImage"],
       animate_background:["checkbox"],weather_entity:["entity","weather"],window_sensor:["entity","binary_sensor"],
       block_close_if_open:["checkbox"],compact:["checkbox"],show_group_controls:["checkbox"],show_presets:["checkbox"]};
     const values={cover_type:"auto",labels:true,show_percentage:true,animate_background:true,show_group_controls:true,buttons_position:"auto",window_background:"off",...c};

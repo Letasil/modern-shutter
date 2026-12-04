@@ -185,5 +185,11 @@
   "fabric_color_dark": "Kolor tkaniny · Ciemny motyw",
   "windowOpen": "Otwarte okno",
   "angleUnit": "°",
-  "celsiusUnit": " °C"
+  "celsiusUnit": " °C",
+  "forest": "Las",
+  "desert": "Pustynia",
+  "lake": "Jezioro",
+  "waterfall": "Wodospad",
+  "sunrise": "Wschód słońca",
+  "customImage": "Własny obraz"
 }

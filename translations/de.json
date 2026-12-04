@@ -185,5 +185,11 @@
   "fabric_color_dark": "Behangfarbe · Dunkles Design",
   "windowOpen": "Fenster offen",
   "angleUnit": "°",
-  "celsiusUnit": " °C"
+  "celsiusUnit": " °C",
+  "forest": "Wald",
+  "desert": "Wüste",
+  "lake": "See",
+  "waterfall": "Wasserfall",
+  "sunrise": "Sonnenaufgang",
+  "customImage": "Eigenes Bild"
 }

@@ -185,5 +185,11 @@
   "fabric_color_dark": "Color de tela · Tema oscuro",
   "windowOpen": "Ventana abierta",
   "angleUnit": "°",
-  "celsiusUnit": " °C"
+  "celsiusUnit": " °C",
+  "forest": "Bosque",
+  "desert": "Desierto",
+  "lake": "Lago",
+  "waterfall": "Cascada",
+  "sunrise": "Amanecer",
+  "customImage": "Imagen propia"
 }

@@ -185,5 +185,11 @@
   "fabric_color_dark": "Цвет полотна · Тёмная тема",
   "windowOpen": "Окно открыто",
   "angleUnit": "°",
-  "celsiusUnit": " °C"
+  "celsiusUnit": " °C",
+  "forest": "Лес",
+  "desert": "Пустыня",
+  "lake": "Озеро",
+  "waterfall": "Водопад",
+  "sunrise": "Рассвет",
+  "customImage": "Своё изображение"
 }

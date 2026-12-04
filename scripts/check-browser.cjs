@@ -131,7 +131,7 @@ const puppeteer = require("puppeteer-core");
         states["weather.home"]={entity_id:"weather.home",state:weather,attributes:{}};
         c.hass={language:"de",states};seen.add(image().src);
         if(image().parentElement.dataset.effect!==weather || !image().closest(".shutter"))throw Error("Weather effect placement");
-        if(getComputedStyle(image().parentElement,"::after").animationName==="none")throw Error("Missing scene animation");
+        if(getComputedStyle(image().parentElement,"::after").animationName!==({sunny:"pane-glow",rainy:"pane-rain",cloudy:"pane-clouds",snowy:"pane-snow"})[weather])throw Error("Missing scene animation");
       }
       if(seen.size!==4 || !image().classList.contains("animated"))throw Error("Weather photo selection");
       for(const rising of [true,false]){

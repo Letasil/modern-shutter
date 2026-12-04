@@ -185,5 +185,11 @@
   "fabric_color_dark": "لون القماش · المظهر الداكن",
   "windowOpen": "النافذة مفتوحة",
   "angleUnit": "°",
-  "celsiusUnit": " °C"
+  "celsiusUnit": " °C",
+  "forest": "غابة",
+  "desert": "صحراء",
+  "lake": "بحيرة",
+  "waterfall": "شلال",
+  "sunrise": "شروق الشمس",
+  "customImage": "صورة مخصصة"
 }

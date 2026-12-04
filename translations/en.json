@@ -185,5 +185,11 @@
   "fabric_color_dark": "Fabric colour · Dark theme",
   "windowOpen": "Window open",
   "angleUnit": "°",
-  "celsiusUnit": " °C"
+  "celsiusUnit": " °C",
+  "forest": "Forest",
+  "desert": "Desert",
+  "lake": "Lake",
+  "waterfall": "Waterfall",
+  "sunrise": "Sunrise",
+  "customImage": "Custom image"
 }

@@ -185,5 +185,11 @@
   "fabric_color_dark": "Couleur du tissu · Thème sombre",
   "windowOpen": "Fenêtre ouverte",
   "angleUnit": "°",
-  "celsiusUnit": " °C"
+  "celsiusUnit": " °C",
+  "forest": "Forêt",
+  "desert": "Désert",
+  "lake": "Lac",
+  "waterfall": "Cascade",
+  "sunrise": "Lever du soleil",
+  "customImage": "Image personnalisée"
 }
