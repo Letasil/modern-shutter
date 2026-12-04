@@ -6,10 +6,8 @@ const read = path => readFileSync(path, "utf8");
 const { version, name } = JSON.parse(read("package.json"));
 execFileSync(process.execPath,["lab/scripts/build.mjs"]);
 const lab=read("lab/dist/modern-shutter-lab.js");
-const model=read("src/model.js");
-const nativeHelpers=model.slice(model.indexOf("export const markerId"),model.indexOf("const translator"))
-  + model.slice(model.indexOf("export async function ensureShadeMarker"))
-  + read("src/native-storage.js");
+const nativeHelpers=["src/native-helpers.js","src/native-storage.js"]
+  .map(path=>read(path).replace(/^import .*;$/gm,"").replace(/^export /gm,"")).join("\n");
 const production=lab.replaceAll("modern-shutter-lab","modern-shutter")
   .replaceAll("Modern Shutter Lab","Modern Shutter")
   .replace("const NATIVE = false;",()=>"const NATIVE = true;\n"+nativeHelpers.replace(/^export /gm,""));

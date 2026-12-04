@@ -105,10 +105,10 @@ class ModernShutterCard extends HTMLElement {
       <div class="state"></div><output role="status"></output><div class="controls">${[["open","chevron-up","open_cover"],["stop","stop","stop_cover"],["close","chevron-down","close_cover"]].map(([key,icon,svc])=>`<button data-svc="${svc}" title="${esc(t(key))}" aria-label="${esc(t(key))}"><ha-icon icon="mdi:${icon}"></ha-icon>${combined || c.labels===false?"":esc(t(key))}</button>`).join("")}</div></main></ha-card>
       <dialog><header><h2></h2><button class="tool" title="${esc(t("dismiss"))}" aria-label="${esc(t("dismiss"))}"><ha-icon icon="mdi:close"></ha-icon></button></header><div class="metrics"></div><section></section></dialog>`;
     const extras=root.querySelector(".extras");
-    if(combined){
+    if(c.show_buttons!==false && (combined || ["left","right"].includes(c.buttons_position))){
       const stage=root.querySelector(".stage"),rail=document.createElement("div");
       rail.className="travel-rail";rail.append(...root.querySelectorAll("[data-svc]"));
-      stage.prepend(rail);stage.classList.add("with-favorites");
+      stage.prepend(rail);stage.classList.add("with-favorites");stage.dataset.rail=c.buttons_position==="right"?"right":"left";
     }
     if(presets.length){
       for(const preset of presets){

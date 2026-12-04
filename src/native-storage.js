@@ -1,4 +1,6 @@
 // The regular HACS card owns the same per-cover automation as earlier releases.
+import {automationId,markerId,ensureShadeMarker} from "./native-helpers.js";
+import {dayTimes} from "../lab/src/automation.js";
 export async function readNative(hass,cover,t){
   const path="config/automation/config/"+automationId(cover);
   let config;
@@ -11,6 +13,7 @@ export function displayedRules(config){
   const saved=config?.variables?.msc_rules;
   if(!saved || saved.week)return saved || {};
   const rules={...saved,shade:!!(saved.enabled && saved.shade)};
+  if(!saved.shadeMode && saved.shade)rules.shadeMode="legacy";
   if(!saved.holiday)delete rules.holidayEntity;
   if(saved.shadeMode==="azimuth"){
     if(["az","both"].includes(saved.axes))rules.azEntity="sun.sun";
@@ -26,13 +29,14 @@ export function nativePolicy(cover,rules,plan,t){
   for(const [id,choice] of Object.entries(plan.choices)){
     if(!choice.service)continue;
     const conditions=[{condition:"trigger",id}, {condition:"template",value_template:choice.when}];
-    if(id==="shade_end")conditions.push({condition:"state",entity_id:marker,state:"on"});
+    if(tracked && ["shade","shade_end"].includes(id))conditions.push({condition:"state",entity_id:marker,state:id==="shade"?"off":"on"});
     const sequence=[{action:"cover."+choice.service,target,data:choice.data}];
     if(tracked)sequence.push(mark(id==="shade"));
     choices.push({conditions,sequence});
   }
   return {alias:t("automationName")+" · "+cover,description:t("managed"),mode:"queued",initial_state:!!(rules.enabled||rules.shade),
     variables:{msc_schema:1,msc_cover:cover,msc_rules:rules},triggers:plan.triggers.length?plan.triggers:[{trigger:"homeassistant",event:"start",id:"idle"}],
+    conditions:choices.length?[{condition:"or",conditions:choices.map(choice=>({condition:"and",conditions:choice.conditions}))}]:[],
     actions:choices.length?[{choose:choices}]:[{stop:t("off")}]};
 }
 export function ruleSignature(rules){

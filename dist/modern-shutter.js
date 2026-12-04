@@ -7,6 +7,7 @@ const markerId = cover => "input_boolean.msc_shade_" + cover.split(".")[1];
 const automationId = cover => "msc_v1_" + cover.split(".")[1];
 const ownedState = (hass, cover) => Object.values(hass.states).find(s =>
   s?.entity_id?.startsWith("automation.") && cover && s.attributes.id === automationId(cover));
+// The named, storage-backed HA helper restores its last state after a restart.
 async function ensureShadeMarker(hass, cover, t) {
   const entity = markerId(cover), key = entity.split(".")[1];
   const name = t("markerName") + " " + cover.split(".")[1];
@@ -25,7 +26,10 @@ async function ensureShadeMarker(hass, cover, t) {
   }
   await verify();
 }
+
 // The regular HACS card owns the same per-cover automation as earlier releases.
+
+
 async function readNative(hass,cover,t){
   const path="config/automation/config/"+automationId(cover);
   let config;
@@ -38,6 +42,7 @@ function displayedRules(config){
   const saved=config?.variables?.msc_rules;
   if(!saved || saved.week)return saved || {};
   const rules={...saved,shade:!!(saved.enabled && saved.shade)};
+  if(!saved.shadeMode && saved.shade)rules.shadeMode="legacy";
   if(!saved.holiday)delete rules.holidayEntity;
   if(saved.shadeMode==="azimuth"){
     if(["az","both"].includes(saved.axes))rules.azEntity="sun.sun";
@@ -53,13 +58,14 @@ function nativePolicy(cover,rules,plan,t){
   for(const [id,choice] of Object.entries(plan.choices)){
     if(!choice.service)continue;
     const conditions=[{condition:"trigger",id}, {condition:"template",value_template:choice.when}];
-    if(id==="shade_end")conditions.push({condition:"state",entity_id:marker,state:"on"});
+    if(tracked && ["shade","shade_end"].includes(id))conditions.push({condition:"state",entity_id:marker,state:id==="shade"?"off":"on"});
     const sequence=[{action:"cover."+choice.service,target,data:choice.data}];
     if(tracked)sequence.push(mark(id==="shade"));
     choices.push({conditions,sequence});
   }
   return {alias:t("automationName")+" · "+cover,description:t("managed"),mode:"queued",initial_state:!!(rules.enabled||rules.shade),
     variables:{msc_schema:1,msc_cover:cover,msc_rules:rules},triggers:plan.triggers.length?plan.triggers:[{trigger:"homeassistant",event:"start",id:"idle"}],
+    conditions:choices.length?[{condition:"or",conditions:choices.map(choice=>({condition:"and",conditions:choice.conditions}))}]:[],
     actions:choices.length?[{choose:choices}]:[{stop:t("off")}]};
 }
 function ruleSignature(rules){
@@ -328,6 +334,7 @@ button,.controls button,.controls .menu-tools .tool,dialog .tool,.days button,bu
 .days.day-tabs button.scheduled{color:var(--msc-active,#ff813e);background:linear-gradient(155deg,#ffffff32,transparent 58%),color-mix(in srgb,var(--msc-active,#ff813e) 12%,transparent)}
 .days.day-tabs button[aria-pressed=true]{outline:1px solid currentColor;outline-offset:-3px}
 .stage.with-favorites{grid-template-columns:clamp(34px,11cqw,46px) minmax(0,272px);justify-content:center;align-items:center;gap:clamp(8px,3cqw,20px)}
+.stage.with-favorites[data-rail=right]{grid-template-columns:minmax(0,272px) clamp(34px,11cqw,46px)}.stage[data-rail=right] .travel-rail{grid-column:2;grid-row:1}.stage[data-rail=right] .shutter{grid-column:1;grid-row:1}
 .stage.with-favorites .shutter{width:100%}.travel-rail{display:grid;gap:6px;justify-self:stretch}.travel-rail button{display:grid;place-items:center;width:100%;height:42px;padding:0;color:var(--accent)}
 .travel-rail button:disabled{color:var(--secondary-text-color);filter:grayscale(1)}
 .extras>[data-preset]{flex:1 1 0;min-width:0;padding:4px;overflow-wrap:anywhere}.extras>[aria-pressed=true]{background:var(--accent);color:var(--text-primary-color,#fff)}
@@ -823,10 +830,10 @@ class ModernShutterCard extends HTMLElement {
       <div class="state"></div><output role="status"></output><div class="controls">${[["open","chevron-up","open_cover"],["stop","stop","stop_cover"],["close","chevron-down","close_cover"]].map(([key,icon,svc])=>`<button data-svc="${svc}" title="${esc(t(key))}" aria-label="${esc(t(key))}"><ha-icon icon="mdi:${icon}"></ha-icon>${combined || c.labels===false?"":esc(t(key))}</button>`).join("")}</div></main></ha-card>
       <dialog><header><h2></h2><button class="tool" title="${esc(t("dismiss"))}" aria-label="${esc(t("dismiss"))}"><ha-icon icon="mdi:close"></ha-icon></button></header><div class="metrics"></div><section></section></dialog>`;
     const extras=root.querySelector(".extras");
-    if(combined){
+    if(c.show_buttons!==false && (combined || ["left","right"].includes(c.buttons_position))){
       const stage=root.querySelector(".stage"),rail=document.createElement("div");
       rail.className="travel-rail";rail.append(...root.querySelectorAll("[data-svc]"));
-      stage.prepend(rail);stage.classList.add("with-favorites");
+      stage.prepend(rail);stage.classList.add("with-favorites");stage.dataset.rail=c.buttons_position==="right"?"right":"left";
     }
     if(presets.length){
       for(const preset of presets){
@@ -1227,6 +1234,7 @@ button,.controls button,.controls .menu-tools .tool,dialog .tool,.days button,bu
 .days.day-tabs button.scheduled{color:var(--msc-active,#ff813e);background:linear-gradient(155deg,#ffffff32,transparent 58%),color-mix(in srgb,var(--msc-active,#ff813e) 12%,transparent)}
 .days.day-tabs button[aria-pressed=true]{outline:1px solid currentColor;outline-offset:-3px}
 .stage.with-favorites{grid-template-columns:clamp(34px,11cqw,46px) minmax(0,272px);justify-content:center;align-items:center;gap:clamp(8px,3cqw,20px)}
+.stage.with-favorites[data-rail=right]{grid-template-columns:minmax(0,272px) clamp(34px,11cqw,46px)}.stage[data-rail=right] .travel-rail{grid-column:2;grid-row:1}.stage[data-rail=right] .shutter{grid-column:1;grid-row:1}
 .stage.with-favorites .shutter{width:100%}.travel-rail{display:grid;gap:6px;justify-self:stretch}.travel-rail button{display:grid;place-items:center;width:100%;height:42px;padding:0;color:var(--accent)}
 .travel-rail button:disabled{color:var(--secondary-text-color);filter:grayscale(1)}
 .extras>[data-preset]{flex:1 1 0;min-width:0;padding:4px;overflow-wrap:anywhere}.extras>[aria-pressed=true]{background:var(--accent);color:var(--text-primary-color,#fff)}
@@ -1722,10 +1730,10 @@ class ModernShutterCard extends HTMLElement {
       <div class="state"></div><output role="status"></output><div class="controls">${[["open","chevron-up","open_cover"],["stop","stop","stop_cover"],["close","chevron-down","close_cover"]].map(([key,icon,svc])=>`<button data-svc="${svc}" title="${esc(t(key))}" aria-label="${esc(t(key))}"><ha-icon icon="mdi:${icon}"></ha-icon>${combined || c.labels===false?"":esc(t(key))}</button>`).join("")}</div></main></ha-card>
       <dialog><header><h2></h2><button class="tool" title="${esc(t("dismiss"))}" aria-label="${esc(t("dismiss"))}"><ha-icon icon="mdi:close"></ha-icon></button></header><div class="metrics"></div><section></section></dialog>`;
     const extras=root.querySelector(".extras");
-    if(combined){
+    if(c.show_buttons!==false && (combined || ["left","right"].includes(c.buttons_position))){
       const stage=root.querySelector(".stage"),rail=document.createElement("div");
       rail.className="travel-rail";rail.append(...root.querySelectorAll("[data-svc]"));
-      stage.prepend(rail);stage.classList.add("with-favorites");
+      stage.prepend(rail);stage.classList.add("with-favorites");stage.dataset.rail=c.buttons_position==="right"?"right":"left";
     }
     if(presets.length){
       for(const preset of presets){
