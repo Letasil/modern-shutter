@@ -72,6 +72,7 @@ const fs = require("node:fs");
   await labPage.setViewport({width:490,height:600,deviceScaleFactor:1.5});
   const fixture=fs.readFileSync("lab/dist/vorschau.html","utf8");
   await labPage.setContent(fixture,{waitUntil:"domcontentloaded"});
+  await labPage.waitForFunction(()=>document.querySelector("modern-shutter-lab")?.shadowRoot.querySelector('.pane[data-effect="rainy"]'));
   const demo=await labPage.$("modern-shutter-lab");
   await demo.screenshot({path:folder+"/lab.png"});
   const data=fs.readFileSync(preview);

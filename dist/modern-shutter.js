@@ -308,6 +308,15 @@ button{transition:background .18s,box-shadow .18s,transform .12s}button:enabled:
 @container(min-width:300px){main:is([data-side=left],[data-side=right]){display:grid;grid-template-columns:auto 1fr;gap:8px}main:is([data-side=left],[data-side=right])>:not(.controls,.stage){grid-column:1/-1}main:is([data-side=left],[data-side=right]) .controls{display:contents}main:is([data-side=left],[data-side=right]) .stage{grid-row:2/5;grid-column:2}main[data-side=right]{grid-template-columns:1fr auto}main[data-side=right] .stage{grid-column:1}main:is([data-side=left],[data-side=right]) [data-svc]{grid-column:1;align-self:center}main[data-side=right] [data-svc]{grid-column:2}main:is([data-side=left],[data-side=right]) [data-svc]:nth-child(1){grid-row:2}main:is([data-side=left],[data-side=right]) [data-svc]:nth-child(2){grid-row:3}main:is([data-side=left],[data-side=right]) [data-svc]:nth-child(3){grid-row:4}main:is([data-side=left],[data-side=right]) .menu-tools{grid-column:1/-1;justify-self:end}}
 @media(prefers-reduced-motion:no-preference){.shutter.moving .roller-head{box-shadow:0 2px 6px var(--accent)}}
 
+.pane[data-scene=sunny],.pane[data-scene=desert]{background:radial-gradient(circle at 73% 24%,#fff5b4 0 5%,transparent 14%),linear-gradient(165deg,#679bd0,#c2e6ee 66%,#d5bb94)}
+.pane[data-scene=night]{background:linear-gradient(165deg,#13182f,#24375b 64%,#465275)}
+.pane[data-scene=rainy],.pane[data-scene=cloudy]{background:radial-gradient(ellipse at 24% 14%,#a3afbf,transparent 58%),linear-gradient(155deg,#465260,#748493 70%,#56695f)}
+.pane[data-scene=snowy],.pane[data-scene=mountains]{background:linear-gradient(152deg,#8091a6,#dbe4ed 60%,#a2b7c8)}
+.pane[data-scene=sky]{background:linear-gradient(170deg,#6092c0,#c9e6ef)}
+.pane[data-scene=sunrise],.pane[data-scene=sunset]{background:linear-gradient(165deg,#67749c,#f6ba99 62%,#8d7783)}
+.pane[data-scene=forest]{background:linear-gradient(154deg,#80977a,#3a624e 60%,#31473c)}
+.pane[data-scene=sea],.pane[data-scene=lake],.pane[data-scene=waterfall]{background:linear-gradient(170deg,#a5c9d4,#8cc2c5 54%,#538994 60%,#3f6b83)}
+
 .pane{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}.pane .backdrop-image{opacity:1}.shutter[data-grid=true]:before{z-index:1}.slats{z-index:2}
 @media(prefers-reduced-motion:no-preference){
  .pane:where([data-effect]:not([data-effect=""]))::after{content:"";position:absolute;inset:-48px;pointer-events:none;background:radial-gradient(ellipse at 30% 20%,#fff5,transparent 58%);animation:pane-glow 7s ease-in-out infinite alternate}
@@ -871,7 +880,9 @@ class ModernShutterCard extends HTMLElement {
     }
     const animated=!!source && c.animate_background!==false;
     image.classList.toggle("animated",animated);
-    image.parentElement.dataset.effect=animated?sceneFor(c,h):"";
+    const scene=source?sceneFor(c,h):"";
+    image.parentElement.dataset.scene=scene;
+    image.parentElement.dataset.effect=animated?scene:"";
     q(".amount").hidden=c.show_percentage===false;
     q(".tilt").hidden=!(ready && (caps&128) && c.show_tilt!==false);
     q(".tilt").value=a.current_tilt_position??50;
@@ -1108,6 +1119,15 @@ button{transition:background .18s,box-shadow .18s,transform .12s}button:enabled:
 .extras,.group-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.extras:has(:not([hidden])){margin-bottom:10px}.tilt{width:100%}.members{display:grid;gap:10px}.members.compact{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}.collection h2:empty,.group-actions:empty{display:none}.collection h2,.group-actions{margin-bottom:8px}
 
 @media(prefers-reduced-motion:no-preference){.shutter.moving .roller-head{box-shadow:0 2px 6px var(--accent)}}
+
+.pane[data-scene=sunny],.pane[data-scene=desert]{background:radial-gradient(circle at 73% 24%,#fff5b4 0 5%,transparent 14%),linear-gradient(165deg,#679bd0,#c2e6ee 66%,#d5bb94)}
+.pane[data-scene=night]{background:linear-gradient(165deg,#13182f,#24375b 64%,#465275)}
+.pane[data-scene=rainy],.pane[data-scene=cloudy]{background:radial-gradient(ellipse at 24% 14%,#a3afbf,transparent 58%),linear-gradient(155deg,#465260,#748493 70%,#56695f)}
+.pane[data-scene=snowy],.pane[data-scene=mountains]{background:linear-gradient(152deg,#8091a6,#dbe4ed 60%,#a2b7c8)}
+.pane[data-scene=sky]{background:linear-gradient(170deg,#6092c0,#c9e6ef)}
+.pane[data-scene=sunrise],.pane[data-scene=sunset]{background:linear-gradient(165deg,#67749c,#f6ba99 62%,#8d7783)}
+.pane[data-scene=forest]{background:linear-gradient(154deg,#80977a,#3a624e 60%,#31473c)}
+.pane[data-scene=sea],.pane[data-scene=lake],.pane[data-scene=waterfall]{background:linear-gradient(170deg,#a5c9d4,#8cc2c5 54%,#538994 60%,#3f6b83)}
 
 .pane{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}.pane .backdrop-image{opacity:1}.shutter[data-grid=true]:before{z-index:1}.slats{z-index:2}
 @media(prefers-reduced-motion:no-preference){
@@ -1737,7 +1757,9 @@ class ModernShutterCard extends HTMLElement {
     }
     const animated=!!source && c.animate_background!==false;
     image.classList.toggle("animated",animated);
-    image.parentElement.dataset.effect=animated?sceneFor(c,h):"";
+    const scene=source?sceneFor(c,h):"";
+    image.parentElement.dataset.scene=scene;
+    image.parentElement.dataset.effect=animated?scene:"";
     q(".amount").hidden=c.show_percentage===false;
     q(".tilt").hidden=!(ready && (caps&128) && c.show_tilt!==false);
     q(".tilt").value=a.current_tilt_position??50;

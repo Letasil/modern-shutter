@@ -14,7 +14,7 @@ const h={language:navigator.language,locale:{language:navigator.language},user:{
  [id]:samplestate(id,"open",{friendly_name:"Modern Shutter Lab",current_position:65,supported_features:15}),
  "sensor.azimuth":samplestate("sensor.azimuth","200"),"sensor.elevation":samplestate("sensor.elevation","25"),
  "sensor.temperature":samplestate("sensor.temperature","28"),"binary_sensor.workday":samplestate("binary_sensor.workday","on"),
- "weather.demo":samplestate("weather.demo","sunny",{supported_features:2}),
+ "weather.demo":samplestate("weather.demo","rainy",{supported_features:2}),
  "sun.sun":samplestate("sun.sun","above_horizon",{azimuth:200,elevation:25})}};
 let rules={shade:true,shadeMode:"combined",azEntity:"sensor.azimuth",elEntity:"sensor.elevation",tempEntity:"sensor.temperature",enabled:true,days:[0,1,2,3,4],openMode:"timeSolar"},revision=0;
 h.callWS=async m=>{if(m.type.endsWith("/save")){rules=structuredClone(m.rules);revision++}return m.type.endsWith("/appearance")?{appearance:rules.appearance||{},active:rules.shade||rules.enabled}:{rules:structuredClone(rules),revision}};

@@ -186,7 +186,9 @@ class ModernShutterCard extends HTMLElement {
     }
     const animated=!!source && c.animate_background!==false;
     image.classList.toggle("animated",animated);
-    image.parentElement.dataset.effect=animated?sceneFor(c,h):"";
+    const scene=source?sceneFor(c,h):"";
+    image.parentElement.dataset.scene=scene;
+    image.parentElement.dataset.effect=animated?scene:"";
     q(".amount").hidden=c.show_percentage===false;
     q(".tilt").hidden=!(ready && (caps&128) && c.show_tilt!==false);
     q(".tilt").value=a.current_tilt_position??50;
