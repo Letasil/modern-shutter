@@ -138,7 +138,7 @@
   "fabric_color": "Color de tela",
   "frame_color": "Color del marco",
   "animate_background": "Animar fondo",
-  "weather_entity": "Fuente meteorológica",
+  "weather_entity": "Entidad del tiempo actual",
   "window_background": "Fondo de ventana",
   "protect_window": "Bloquear cierre con ventana abierta",
   "window_sensor": "Sensor de ventana",
@@ -185,5 +185,11 @@
   "fabric_color_dark": "Color de tela · Tema oscuro",
   "windowOpen": "Ventana abierta",
   "angleUnit": "°",
-  "celsiusUnit": " °C"
+  "celsiusUnit": " °C",
+  "forest": "Bosque",
+  "desert": "Desierto",
+  "lake": "Lago",
+  "waterfall": "Cascada",
+  "sunrise": "Amanecer",
+  "customImage": "Imagen propia"
 }

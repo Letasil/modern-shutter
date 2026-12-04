@@ -2,6 +2,7 @@
 import asyncio
 import json
 import tempfile
+import shutil
 from datetime import datetime
 from pathlib import Path
 
@@ -15,15 +16,18 @@ async def exercise():
     fixtures = {"independent","tracked", "hold", "north","combined","elevation","scheduled_open","scheduled_close"}
     policies = [p for p in source["automation"] if p["id"] in fixtures]
     with tempfile.TemporaryDirectory() as folder:
+        shutil.copytree("/config/custom_components", Path(folder) / "custom_components")
         hass = HomeAssistant(folder)
         loader.async_setup(hass)
         config = {
             "homeassistant": {"name": "Test", "latitude": 51, "longitude": 10,
                               "elevation": 100, "unit_system": "metric", "time_zone": "Europe/Berlin"},
             "automation": policies,
+            "modern_shutter_lab": {},
             "input_boolean": {f"msc_shade_{i}": {"name": i} for i in ["independent","tracked", "north","combined","elevation"]},
         }
         assert await bootstrap.async_from_config_dict(config, hass)
+        assert "modern_shutter_lab" in hass.config.components
         await hass.async_start()
         calls = {key: [] for key in fixtures}
 

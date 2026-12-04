@@ -138,7 +138,7 @@
   "fabric_color": "Behangfarbe",
   "frame_color": "Rahmenfarbe",
   "animate_background": "Hintergrund animieren",
-  "weather_entity": "Wetterquelle",
+  "weather_entity": "Aktuelles Wetter (Entität)",
   "window_background": "Fensterhintergrund",
   "protect_window": "Schließen bei offenem Fenster sperren",
   "window_sensor": "Fenstersensor",
@@ -185,5 +185,11 @@
   "fabric_color_dark": "Behangfarbe · Dunkles Design",
   "windowOpen": "Fenster offen",
   "angleUnit": "°",
-  "celsiusUnit": " °C"
+  "celsiusUnit": " °C",
+  "forest": "Wald",
+  "desert": "Wüste",
+  "lake": "See",
+  "waterfall": "Wasserfall",
+  "sunrise": "Sonnenaufgang",
+  "customImage": "Eigenes Bild"
 }

@@ -15,6 +15,8 @@ jobs:
         with:
           node-version: '22'
       - run: npm run build && npm test && git diff --exit-code -- dist hacs.json
+      - name: Check companion ownership and cleanup
+        run: python3 -m unittest discover -s lab/tests -p 'test_*.py'
       - name: Lint source and assembled browser module
         run: npx --yes --package eslint@9.39.1 eslint src editor scripts tests dist
       - name: Check public configuration types
@@ -33,6 +35,7 @@ jobs:
       - name: Validate generated rules with Home Assistant Core
         run: |
           node scripts/check-ha.mjs "$RUNNER_TEMP/msc-config"
+          cp -r lab/custom_components "$RUNNER_TEMP/msc-config/"
           docker run --rm -v "$RUNNER_TEMP/msc-config:/config" --entrypoint python ghcr.io/home-assistant/home-assistant:2025.1.0 -m homeassistant --script check_config --config /config
           docker run --rm -v "$PWD/tests:/tests:ro" -v "$RUNNER_TEMP/msc-config:/config" --entrypoint python ghcr.io/home-assistant/home-assistant:2025.1.0 /tests/ha_runtime.py
       - if: startsWith(github.ref, 'refs/tags/')
@@ -59,7 +62,9 @@ jobs:
           fi
           notes="docs/releases/$version.md"
           if [[ ! -f "$notes" ]]; then notes=CHANGELOG.md; fi
-          gh release create "$tag" dist/modern-shutter.js "${flags[@]}" --title "Modern Shutter $tag" --notes-file "$notes"
+          (cd lab && node scripts/preview.mjs)
+          python3 scripts/package-lab.py "$RUNNER_TEMP/Modern-Shutter-Lab.zip"
+          gh release create "$tag" dist/modern-shutter.js "$RUNNER_TEMP/Modern-Shutter-Lab.zip" "${flags[@]}" --title "Modern Shutter $tag" --notes-file "$notes"
           gh release download "$tag" --pattern modern-shutter.js --dir "$RUNNER_TEMP/release-check"
           cmp dist/modern-shutter.js "$RUNNER_TEMP/release-check/modern-shutter.js"
           gh release view "$tag" --json tagName,isDraft,url,assets

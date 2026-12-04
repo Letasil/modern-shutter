@@ -138,7 +138,7 @@
   "fabric_color": "Цвет полотна",
   "frame_color": "Цвет рамы",
   "animate_background": "Анимировать фон",
-  "weather_entity": "Источник погоды",
+  "weather_entity": "Сущность текущей погоды",
   "window_background": "Фон окна",
   "protect_window": "Блокировать закрытие при открытом окне",
   "window_sensor": "Датчик окна",
@@ -185,5 +185,11 @@
   "fabric_color_dark": "Цвет полотна · Тёмная тема",
   "windowOpen": "Окно открыто",
   "angleUnit": "°",
-  "celsiusUnit": " °C"
+  "celsiusUnit": " °C",
+  "forest": "Лес",
+  "desert": "Пустыня",
+  "lake": "Озеро",
+  "waterfall": "Водопад",
+  "sunrise": "Рассвет",
+  "customImage": "Своё изображение"
 }

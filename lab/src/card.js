@@ -1,0 +1,252 @@
+class ModernShutterCard extends HTMLElement {
+  static getConfigElement() { return document.createElement("modern-shutter-lab-editor"); }
+  static getStubConfig(hass) {
+    const covers = Object.values(hass?.states || {}).filter(s => s.entity_id.startsWith("cover."));
+    const usable = covers.filter(s => !["unknown","unavailable"].includes(s.state));
+    const selected = usable.find(s => Number.isFinite(s.attributes.current_position)) || usable[0] || covers[0];
+    return {lab_id:Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join(""),entity:selected?.entity_id || ""};
+  }
+  set preview(value){this.toggleAttribute("preview",!!value);}
+  connectedCallback(){
+    this.update();
+    for(let node=this.parentNode;node;node=node.parentNode||node.host){
+      if(["hui-card-preview","hui-card-picker"].includes(node.localName)){this.setAttribute("preview","");break;}
+    }
+  }
+  getGridOptions() { return {columns:6, min_columns:3, rows:"auto"}; }
+  feedback(kind) {
+    this.dispatchEvent(new CustomEvent("haptic",{detail:kind,bubbles:true,composed:true}));
+  }
+  constructor() { super(); this.attachShadow({mode:"open"}); }
+  getCardSize() { return Math.ceil(this.offsetHeight / 50) || 5; }
+  setConfig(config) {
+    this.baseConfig={...config};this.appearanceRequested=false;this.ruleActive=undefined;
+    this.config = {...config}; this.last = null; this.built = false; this.autoId = undefined;
+    this.update();
+  }
+  set hass(value) { this._hass = value; this.update(); }
+  async loadAppearance(config){
+    this.appearanceRequested=true;
+    try{
+      const data=await this._hass.callWS({type:"modern_shutter_lab/appearance",owner:config.lab_id,
+        cover:config.entity,dashboard:location.pathname.split("/")[1]||"lovelace"});
+      if(this.baseConfig===config)this.applyAppearance(data);
+    }catch{ /* The standalone visual preview also works without the local integration. */ }
+  }
+  applyAppearance(data){
+    this.ruleActive=data.active;
+    this.config={...this.baseConfig,...data.appearance};
+    this.built=false;this.update();
+  }
+  group(h,c,t) {
+    if(!this.built){
+      this.shadowRoot.innerHTML='<style>'+styles+'</style><section class="collection"><h2></h2><div class="group-actions"></div><div class="members"></div></section>';
+      const root=this.shadowRoot, members=root.querySelector(".members");
+      root.querySelector("h2").textContent=c.title || c.name || "";
+      members.classList.toggle("compact",!!c.compact);
+      const {entities,...shared}=c;
+      for(const entry of entities){
+        const child=document.createElement("modern-shutter-lab");
+        child.setConfig({...shared,...(typeof entry==="string"?{entity:entry}:entry)});
+        members.append(child);
+      }
+      if(entities.length>1 && c.show_group_controls!==false && c.show_buttons!==false){
+        for(const [key,svc] of [["open","open_cover"],["stop","stop_cover"],["close","close_cover"]]){
+          const button=document.createElement("button");
+          const icon=document.createElement("ha-icon");
+          icon.setAttribute("icon","mdi:"+({open:"chevron-up",stop:"stop",close:"chevron-down"})[key]);
+          button.append(icon);
+          if(c.labels!==false)button.append(document.createTextNode(t(key)));
+          button.title=t("group")+" · "+t(key);button.setAttribute("aria-label",button.title);button.dataset.action=svc;
+          button.onclick=()=>{for(const child of members.children)child.shadowRoot.querySelector('[data-svc="'+svc+'"]')?.click();};
+          root.querySelector(".group-actions").append(button);
+        }
+      }
+      this.built=true;
+    }
+    const cards=[...this.shadowRoot.querySelectorAll("modern-shutter-lab")];
+    for(const child of cards)child.hass=h;
+    for(const btn of this.shadowRoot.querySelectorAll("[data-action]"))
+      btn.disabled=!cards.some(child=>!child.shadowRoot.querySelector('[data-svc="'+btn.dataset.action+'"]').disabled);
+  }
+  async command(service,data={}) {
+    const status = this.shadowRoot.querySelector("output");
+    status.textContent = "";
+    const c=this.config, locked=c.block_close_if_open && this._hass.states[c.window_sensor]?.state==="on";
+    if(locked && (service==="close_cover" || service==="set_cover_position" && (this.current==null || data.position<this.current))) {
+      status.textContent=translator(this._hass)("protect_window");this.paint(this.current);return;
+    }
+    if(c.invert_position) {
+      if(service==="set_cover_position")data={...data,position:100-data.position};
+      else service=({open_cover:"close_cover",close_cover:"open_cover"})[service] || service;
+    }
+    this.feedback("light");
+    try { await this._hass.callService("cover",service,{entity_id:this.config.entity,...data}); }
+    catch { status.textContent = translator(this._hass)("error"); this.paint(this.current); }
+  }
+  build(t) {
+    const root = this.shadowRoot;
+    this.drag = null;
+    const c=this.config;
+    const presets=(c.show_presets??Array.isArray(c.presets))?presetSlots(c).filter(slot=>slot.enabled):[];
+    const combined=c.show_buttons!==false && presets.length>0;
+    root.innerHTML = `<style>${styles}</style><ha-card><main><header><div class="icon-reading"><ha-icon></ha-icon><bdi class="amount"></bdi></div><h2></h2><span class="window-status" hidden></span>
+      <div class="menu-tools">${[["schedule","clock-outline"],["settings","cog-outline"]].map(([key,icon])=>`<button class="tool" data-menu="${key}" aria-label="${esc(t(key))}" title="${esc(t(key))}"><ha-icon aria-hidden="true" icon="mdi:${icon}"></ha-icon></button>`).join("")}</div></header>
+      <div class="stage"><div class="shutter" role="slider" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(t("position"))}"><div class="pane"><img class="backdrop-image" alt="" hidden></div><div class="roller-head"></div><div class="slats"></div></div></div><div class="extras"></div>
+      <div class="state"></div><output role="status"></output><div class="controls">${[["open","chevron-up","open_cover"],["stop","stop","stop_cover"],["close","chevron-down","close_cover"]].map(([key,icon,svc])=>`<button data-svc="${svc}" title="${esc(t(key))}" aria-label="${esc(t(key))}"><ha-icon icon="mdi:${icon}"></ha-icon>${combined || c.labels===false?"":esc(t(key))}</button>`).join("")}</div></main></ha-card>
+      <dialog><header><h2></h2><button class="tool" title="${esc(t("dismiss"))}" aria-label="${esc(t("dismiss"))}"><ha-icon icon="mdi:close"></ha-icon></button></header><div class="metrics"></div><section></section></dialog>`;
+    const extras=root.querySelector(".extras");
+    if(combined){
+      const stage=root.querySelector(".stage"),rail=document.createElement("div");
+      rail.className="travel-rail";rail.append(...root.querySelectorAll("[data-svc]"));
+      stage.prepend(rail);stage.classList.add("with-favorites");
+    }
+    if(presets.length){
+      for(const preset of presets){
+        if(!Number.isInteger(preset.position)||preset.position<0||preset.position>100)continue;
+        const btn=document.createElement("button");btn.textContent=preset.label || new Intl.NumberFormat(this._hass.language,{style:"percent"}).format(preset.position/100);
+        btn.title=t("position")+" "+btn.textContent;btn.dataset.preset=preset.position;
+        btn.onclick=()=>this.command("set_cover_position",{position:preset.position});extras.append(btn);
+      }
+    }
+    const tilt=document.createElement("input");tilt.type="range";tilt.min=0;tilt.max=100;tilt.className="tilt";tilt.title=t("tilt");tilt.setAttribute("aria-label",t("tilt"));
+    tilt.onchange=()=>this.command("set_cover_tilt_position",{tilt_position:tilt.valueAsNumber});extras.append(tilt);
+    for (const btn of root.querySelectorAll("[data-svc]")) btn.onclick=()=>this.command(btn.dataset.svc);
+    const dialog=root.querySelector("dialog");
+    dialog.querySelector("button").onclick=()=>dialog.close();
+    for(const btn of root.querySelectorAll("[data-menu]")) btn.onclick=()=>{
+      const view=btn.dataset.menu;
+      this.feedback("selection");
+      dialog.querySelector("h2").textContent=t(view);
+      dialog.querySelector(".metrics").hidden=view!=="settings";
+      const section=dialog.querySelector("section");section.replaceChildren();
+      if(validEntity(this.config.entity,["cover"])) {
+        const panel=document.createElement("modern-shutter-lab-rule-form");section.append(panel);panel.displayConfig=this.baseConfig;
+        panel.addEventListener("lab-saved",event=>{
+          dialog.addEventListener("close",()=>this.applyAppearance(event.detail),{once:true});
+        });panel.setup(this._hass,this.config.entity,view,this.config.lab_id);
+      } else section.textContent=t("chooseCover");
+      dialog.showModal();
+    };
+    const graphic=root.querySelector(".shutter");
+    const enabled=()=>graphic.getAttribute("aria-disabled")==="false";
+    const target=e=>{
+      const rect=graphic.getBoundingClientRect();
+      const x=(e.clientX-rect.left)/rect.width;
+      const ratio=({curtain:Math.abs(2*x-1),curtain_left:1-x,curtain_right:x})[graphic.dataset.type] ?? (rect.bottom-e.clientY)/rect.height;
+      return Math.max(0,Math.min(100,Math.round(100*ratio)));
+    };
+    graphic.onpointerdown=e=>{
+      if(!enabled() || !e.isPrimary || e.button!==0 || this.drag) return;
+      graphic.setPointerCapture(e.pointerId);
+      this.drag={id:e.pointerId,value:target(e)};this.paint(this.drag.value);
+    };
+    graphic.onpointermove=e=>{if(this.drag?.id===e.pointerId){this.drag.value=target(e);this.paint(this.drag.value);}};
+    graphic.onpointerup=e=>{
+      if(this.drag?.id!==e.pointerId)return;
+      const value=target(e);this.drag=null;
+      if(enabled()){this.paint(value);this.command("set_cover_position",{position:value});}
+    };
+    graphic.onpointercancel=graphic.onlostpointercapture=e=>{
+      if(this.drag?.id===e.pointerId){this.drag=null;this.paint(this.current);}
+    };
+    graphic.onkeydown=e=>{
+      if(!enabled())return;
+      const value=this.current??50;
+      const keys={Home:0,End:100,ArrowUp:value+1,ArrowDown:value-1,PageUp:value+10,PageDown:value-10};
+      if(!Object.hasOwn(keys,e.key))return;
+      e.preventDefault();this.command("set_cover_position",{position:Math.max(0,Math.min(100,keys[e.key]))});
+    };
+    root.querySelectorAll("[data-svc]").forEach(b=>b.hidden=c.show_buttons===false);
+    this.built = true;
+  }
+  paint(value) {
+    const graphic=this.shadowRoot.querySelector(".shutter");
+    graphic.closest("main").classList.toggle("dragging",!!this.drag);
+    graphic.toggleAttribute("data-unknown",value==null);
+    graphic.style.setProperty("--opening",(value??50)+"%");
+    this.shadowRoot.querySelector(".amount").textContent=value==null?"":new Intl.NumberFormat(this.lang,{style:"percent"}).format(value/100);
+    if(value==null)graphic.removeAttribute("aria-valuenow");else graphic.setAttribute("aria-valuenow",value);
+  }
+  update() {
+    const h = this._hass,c = this.config;
+    if (!h || !c) return;
+    if(!this.appearanceRequested && c.lab_id && c.entity && !c.entities)this.loadAppearance(this.baseConfig);
+    const lang = h.locale?.language || h.language;
+    const t = translator(h);
+    const redraw = !this.built || this.lang !== lang;
+    this.dir=c.rtl===true || (c.rtl!==false && /^(ar|he|fa|ur)/.test(lang))?"rtl":"ltr";
+    if(Array.isArray(c.entities) && c.entities.length){
+      if(redraw)this.built=false;this.lang=lang;this.group(h,c,t);return;
+    }
+    if (redraw) { this.build(t); this.lang = lang; }
+    this.toggleAttribute("data-example",!c.entity);
+    const state = h.states[c.entity], a = state?.attributes || {};
+    const auto=this.ruleActive==null?undefined:{state:this.ruleActive?"on":"off"};
+    const watched = [state,auto,h.states[c.sunEntity],h.states[c.temperature],h.states[c.illuminance],h.states[c.window_sensor],h.states["sun.sun"],h.states[c.weather_entity || (c.window_background==="weather" && Object.keys(h.states).find(id=>id.startsWith("weather.")))],h.themes?.darkMode];
+    if (!redraw && this.last && watched.every((value,i)=>value===this.last[i])) return;
+    this.last = watched;
+    const root = this.shadowRoot, q = selector => root.querySelector(selector);
+    q("h2").textContent = c.name || a.friendly_name || c.entity || t("entity");
+    q("header ha-icon").setAttribute("icon",c.icon || a.icon || "mdi:window-shutter");
+    const sample=!c.entity;
+    q(".state").textContent=sample ? t("previewLabel") : state?.state==="open" ? "" : t("state_"+(state?.state || "unavailable"));
+    this.current=sample ? 60 : Number.isFinite(a.current_position)?a.current_position:state?.state==="closed"?0:null;
+    if(c.invert_position && this.current!=null)this.current=100-this.current;
+    const ready=!!state && !["unknown","unavailable"].includes(state.state);
+    const caps=a.supported_features||0, enabled=!!(ready && (caps&4));
+    const moving=["opening","closing"].includes(state?.state);
+    const windowOpen=h.states[c.window_sensor]?.state==="on";
+    q(".window-status").hidden=!windowOpen;
+    q(".window-status").textContent=windowOpen?t("windowOpen"):"";
+    const locked=c.block_close_if_open && windowOpen;
+    for (const [i,btn] of [...root.querySelectorAll("[data-svc]")].entries()){
+      const feature=(c.invert_position?[2,8,1]:[1,8,2])[i];
+      btn.disabled=!ready || !(caps & feature) || [this.current===100 && !moving,!moving,(this.current===0 && !moving)||locked][i];
+    }
+    const type=coverType(c,a), frame=q(".shutter");frame.dataset.type=type;
+    frame.dataset.grid=String(!!c.show_window_grid);
+    frame.setAttribute("aria-orientation",type.startsWith("curtain")?"horizontal":"vertical");frame.title=t("position");
+    frame.classList.toggle("moving",moving);useColours(frame,c,h.themes?.darkMode ?? matchMedia("(prefers-color-scheme: dark)").matches);
+    const image=q(".backdrop-image"),source=backgroundSource(c,h);
+    if(image.dataset.source!==source){
+      image.dataset.source=source;image.hidden=true;
+      try{const url=new URL(source,document.baseURI);if(source && ["http:","https:"].includes(url.protocol)){
+        image.onload=()=>{image.hidden=false;};image.onerror=()=>{image.hidden=true;};image.src=url.href;
+      }else image.removeAttribute("src");}catch{image.removeAttribute("src");}
+    }
+    const animated=!!source && c.animate_background!==false;
+    image.classList.toggle("animated",animated);
+    const scene=source?sceneFor(c,h):"";
+    image.parentElement.dataset.scene=scene;
+    image.parentElement.dataset.effect=animated?scene:"";
+    q(".amount").hidden=c.show_percentage===false;
+    q(".tilt").hidden=!(ready && (caps&128) && c.show_tilt!==false);
+    q(".tilt").value=a.current_tilt_position??50;
+    frame.style.setProperty("--tilt",String((a.current_tilt_position??50)/100));
+    for(const btn of root.querySelectorAll("[data-preset]")){
+      btn.disabled=!enabled || (locked && (this.current==null || +btn.dataset.preset<this.current));
+      btn.setAttribute("aria-pressed",ready && this.current===+btn.dataset.preset);
+    }
+    const graphic=q(".shutter");graphic.tabIndex=enabled?0:-1;graphic.setAttribute("aria-disabled",!enabled);
+    if(!enabled)this.drag=null;
+    this.paint(this.drag?.value??this.current);
+    const metrics = [];
+    for (const [key,source] of [["sunEntity",watched[2]],["temperature",watched[3]],["illuminance",watched[4]]]) {
+      if (!source) continue;
+      const weather = source.entity_id.startsWith("weather."), sun = source.entity_id === "sun.sun";
+      const value = weather ? source.attributes.temperature : sun ? source.attributes.elevation : source.state;
+      const unit = weather ? source.attributes.temperature_unit : sun ? t("angleUnit") : source.attributes.unit_of_measurement;
+      if(value==null || ["unknown","unavailable",""].includes(String(value)) || ["unknown","unavailable"].includes(source.state)) continue;
+      metrics.push(t(key)+" "+value+(unit ? " "+unit : ""));
+    }
+    if (c.showAuto !== false && auto && ["on","off"].includes(auto.state)) metrics.push(t("automatic")+" · "+t(auto?.state === "on" ? "active" : "off"));
+    q(".metrics").innerHTML = metrics.map(x=>"<span>"+esc(x)+"</span>").join("");
+  }
+}
+if (!customElements.get("modern-shutter-lab")) customElements.define("modern-shutter-lab",ModernShutterCard);
+window.customCards ||= [];
+if (!window.customCards.some(c=>c.type==="modern-shutter-lab")) {
+  const t = translator();
+  window.customCards.push({type:"modern-shutter-lab",name:t("title"),description:t("description"),preview:true});
+}

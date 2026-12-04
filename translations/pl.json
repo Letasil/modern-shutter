@@ -138,7 +138,7 @@
   "fabric_color": "Kolor tkaniny",
   "frame_color": "Kolor ramy",
   "animate_background": "Animuj tło",
-  "weather_entity": "Źródło pogody",
+  "weather_entity": "Encja aktualnej pogody",
   "window_background": "Tło okna",
   "protect_window": "Blokuj zamykanie przy otwartym oknie",
   "window_sensor": "Czujnik okna",
@@ -185,5 +185,11 @@
   "fabric_color_dark": "Kolor tkaniny · Ciemny motyw",
   "windowOpen": "Otwarte okno",
   "angleUnit": "°",
-  "celsiusUnit": " °C"
+  "celsiusUnit": " °C",
+  "forest": "Las",
+  "desert": "Pustynia",
+  "lake": "Jezioro",
+  "waterfall": "Wodospad",
+  "sunrise": "Wschód słońca",
+  "customImage": "Własny obraz"
 }

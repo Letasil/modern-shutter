@@ -17,8 +17,7 @@ type Schedule = Partial<Record<`${Side}Mode`, TravelMode> & Record<`${Side}Axes`
   Record<`${Side}${"Angle"|"Offset"|"Lux"|"AzStart"|"AzEnd"|"ElStart"|"ElEnd"}`, number>>;
 export interface ShutterRules extends Schedule {
   schema?: 1; enabled?: boolean; days?: number[];
-  presence?: "always"|"home"|"away"; person?: string; vacation?: string;
-  pause?: `${number}`|"midnight"; holiday?: boolean; holidayEntity?: string;
+  holiday?: boolean; holidayEntity?: string;
   shade?: boolean; shadeMode?: "legacy"|"azimuth"|"independent"; axes?: SolarAxes;
   azStart?: number; azEnd?: number; elStart?: number; elEnd?: number;
   azEntity?: string; elEntity?: string; tempStart?: number; tempEnd?: number;

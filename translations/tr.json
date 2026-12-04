@@ -138,7 +138,7 @@
   "fabric_color": "Kumaş rengi",
   "frame_color": "Çerçeve rengi",
   "animate_background": "Arka planı canlandır",
-  "weather_entity": "Hava durumu kaynağı",
+  "weather_entity": "Güncel hava durumu varlığı",
   "window_background": "Pencere arka planı",
   "protect_window": "Pencere açıkken kapanmayı engelle",
   "window_sensor": "Pencere sensörü",
@@ -185,5 +185,11 @@
   "fabric_color_dark": "Kumaş rengi · Koyu tema",
   "windowOpen": "Pencere açık",
   "angleUnit": "°",
-  "celsiusUnit": " °C"
+  "celsiusUnit": " °C",
+  "forest": "Orman",
+  "desert": "Çöl",
+  "lake": "Göl",
+  "waterfall": "Şelale",
+  "sunrise": "Gün doğumu",
+  "customImage": "Özel görsel"
 }

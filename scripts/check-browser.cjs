@@ -130,6 +130,8 @@ const puppeteer = require("puppeteer-core");
       for(const weather of ["sunny","cloudy","rainy","snowy"]){
         states["weather.home"]={entity_id:"weather.home",state:weather,attributes:{}};
         c.hass={language:"de",states};seen.add(image().src);
+        if(image().parentElement.dataset.effect!==weather || !image().closest(".shutter"))throw Error("Weather effect placement");
+        if(getComputedStyle(image().parentElement,"::after").animationName!==({sunny:"pane-glow",rainy:"pane-rain",cloudy:"pane-clouds",snowy:"pane-snow"})[weather])throw Error("Missing scene animation");
       }
       if(seen.size!==4 || !image().classList.contains("animated"))throw Error("Weather photo selection");
       for(const rising of [true,false]){
@@ -149,12 +151,7 @@ const puppeteer = require("puppeteer-core");
       }}})};
       await panel.setup(h,"cover.test","settings");
       const root=panel.shadowRoot, pairs=[...root.querySelectorAll(".range-pair")],limits=[[180,240],[15,45],[24,29]];
-      const pause=root.querySelector('[aria-label="Pause nach manueller Fahrt (Minuten)"]');
-      if(pause.type!=="range" || pause.max!=="1440" || panel.rules.pause!=="midnight")throw Error("Legacy pause preservation");
-      pause.value=47;pause.dispatchEvent(new Event("input"));pause.dispatchEvent(new Event("change"));
-      if(panel.rules.pause!=="47")throw Error("Configurable pause");
-      const pauseSwitch=root.querySelector('[aria-label="Fahrpause aktivieren"]');pauseSwitch.click();
-      if(panel.rules.pause!=="0" || root.querySelector('[aria-label="Pause nach manueller Fahrt (Minuten)"]'))throw Error("Pause off");
+      if(/Bedingungen und Fahrpause|Feriensperre|Anwesenheit/.test(root.textContent))throw Error("Removed controls visible");
       if(pairs.length!==3||root.querySelector("input[type=number]"))throw Error("Expected three range pairs");
       pairs.forEach((pair,index)=>{
         const [start,end]=pair.querySelectorAll("input");

@@ -68,6 +68,13 @@ const fs = require("node:fs");
   });
   const preview=folder+"/github-preview.png";
   await page.screenshot({path:preview});
+  const labPage=await browser.newPage();
+  await labPage.setViewport({width:490,height:600,deviceScaleFactor:1.5});
+  const fixture=fs.readFileSync("lab/dist/vorschau.html","utf8");
+  await labPage.setContent(fixture,{waitUntil:"domcontentloaded"});
+  await labPage.waitForFunction(()=>document.querySelector("modern-shutter-lab")?.shadowRoot.querySelector('.pane[data-effect="rainy"]'));
+  const demo=await labPage.$("modern-shutter-lab");
+  await demo.screenshot({path:folder+"/lab.png"});
   const data=fs.readFileSync(preview);
   if(data.length>=1000000||data.readUInt32BE(16)!==1280||data.readUInt32BE(20)!==640)throw Error("Preview dimensions or size");
  } finally {await browser.close()}
