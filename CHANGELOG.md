@@ -1,5 +1,14 @@
 # Changelog
 
+## Modern Shutter 2.3.1
+
+Die reguläre HACS-Karte `custom:modern-shutter` verwendet dieselbe Oberfläche wie die Simulation. Uhr und Zahnrad liegen oben rechts, bei sichtbaren Favoriten stehen die Fahrbuttons links und die vier Favoriten unter dem Fenster. Im Wettermodus folgt der Fensterausschnitt der aktuellen Wetterentität. Explizit deaktivierte Favoriten und Hintergründe bleiben deaktiviert.
+
+Bestehende Dashboard-Karten übernehmen das Layout beim Aktualisieren der HACS-Ressource und Neuladen des Dashboards. Der bisherige Kartentyp, die Cover-Entität und die ID der nativen HA-Automation bleiben erhalten. Die reguläre Karte speichert weiterhin über Home Assistant. Die separate Lab-Installation kann ihren Begleiter weiterverwenden.
+
+Die Standalone-Vorschau der regulären Karte lädt den veröffentlichten JavaScript-Code mit simulierten Entitäten. Die Browserprüfung vergleicht die Darstellung beider Kartentypen.
+
+
 ## Modern Shutter 2.3.0
 
 - Der Fensterhintergrund im Modus „Wetter“ folgt dem aktuellen Zustand der gewählten Wetterentität und wechselt bei Zustandsänderungen. Bei fehlenden Wetterdaten bleibt das Fenster neutral.

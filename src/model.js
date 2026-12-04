@@ -19,7 +19,7 @@ export const tracksShading = rules => rules.shade && ["azimuth","independent"].i
 export const markerId = cover => "input_boolean.msc_shade_" + cover.split(".")[1];
 export const automationId = cover => "msc_v1_" + cover.split(".")[1];
 export const ownedState = (hass, cover) => Object.values(hass.states).find(s =>
-  s?.entity_id?.startsWith("automation.") && s.attributes.id === automationId(cover));
+  s?.entity_id?.startsWith("automation.") && cover && s.attributes.id === automationId(cover));
 const translator = hass => {
   const lang = (hass?.locale?.language || hass?.language || navigator.language).split("-")[0];
   return key => (MESSAGES[lang] || MESSAGES.en)[key] ?? MESSAGES.en[key] ?? key;

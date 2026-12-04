@@ -1,16 +1,14 @@
 # Modern Shutter
 
-## Modern Shutter 2.3.0
+## Modern Shutter 2.3.1
 
-- Der Fensterhintergrund im Modus „Wetter“ folgt dem aktuellen Zustand der gewählten Wetterentität und wechselt bei Zustandsänderungen. Bei fehlenden Wetterdaten bleibt das Fenster neutral.
-- Regen, Schnee, Sterne, Wolken und Gewässer erhalten passende Animationen im Fensterausschnitt. Weitere Fotos und eigene Bilder erhalten einen sanften Lichteffekt. Reduzierte Bewegung wird berücksichtigt.
-- Der Abschnitt „Bedingungen und Fahrpause“ entfällt einschließlich Anwesenheit, Feriensperre und manueller Pause. Bereits in Home Assistant gespeicherte Regeln einmal öffnen und speichern, damit auch die laufende Regel aktualisiert wird.
-- Das HACS-Modul enthält außerdem Modern Shutter Lab mit Wochentagsplänen, vier Favoriten und kombinierter Beschattung. Bestehende Karten behalten ihren Kartentyp. Für serverseitige Regeln der Lab-Karte den Begleiter aus Modern-Shutter-Lab.zip installieren. Eine zuvor manuell eingetragene Lab-JavaScript-Ressource beim Wechsel zum HACS-Modul entfernen, damit der Browser die neue Implementierung lädt.
+Die reguläre HACS-Karte `custom:modern-shutter` verwendet dieselbe Oberfläche wie die Simulation. Uhr und Zahnrad liegen oben rechts, bei sichtbaren Favoriten stehen die Fahrbuttons links und die vier Favoriten unter dem Fenster. Im Wettermodus folgt der Fensterausschnitt der aktuellen Wetterentität. Explizit deaktivierte Favoriten und Hintergründe bleiben deaktiviert.
 
-![Modern Shutter Lab im Dashboard](docs/screenshots/lab.png)
+Bestehende Dashboard-Karten übernehmen das Layout beim Aktualisieren der HACS-Ressource und Neuladen des Dashboards. Der bisherige Kartentyp, die Cover-Entität und die ID der nativen HA-Automation bleiben erhalten. Die reguläre Karte speichert weiterhin über Home Assistant. Die separate Lab-Installation kann ihren Begleiter weiterverwenden.
 
-[Installationsanleitung für Modern Shutter Lab](lab/README.md)
+Die Standalone-Vorschau der regulären Karte lädt den veröffentlichten JavaScript-Code mit simulierten Entitäten. Die Browserprüfung vergleicht die Darstellung beider Kartentypen.
 
+![Reguläre HACS-Karte mit animiertem Regen](docs/screenshots/lab.png)
 
 [![Home Assistant ab 2025.1](https://img.shields.io/badge/Home%20Assistant-2025.1%2B-18BCF2)](https://www.home-assistant.io/) [![GitHub Releases](https://img.shields.io/badge/GitHub-Releases-355E50)](https://github.com/Letasil/modern-shutter/releases)
 
@@ -66,7 +64,7 @@ presets:
 | `block_close_if_open` | Sperrt manuelles Schließen und abwärts gerichtete Positionsbefehle der Karte bei offenem Fenster, auch im Gruppenbetrieb. Für unabhängige HA-Automationen gelten deren eigene Regeln. |
 | `buttons_position`, `show_window_grid`, `show_percentage` | Fahrbuttons seitlich oder im Standardlayout platzieren, Fensterstreben und Prozentanzeige einstellen. Die Fahrbuttons bleiben sichtbar. |
 | `slats_color`, `fabric_color`, `frame_color` | CSS-Farben. Mit `_light` und `_dark` je Theme überschreibbar. |
-| `window_background` | Standard `off`. Fotomotive für Sonne, Wolken, Regen, Schnee, Abend, Berge, Meer und Nacht. `weather` folgt der Wetterentität, `auto` dem Sonnenstand. Eingebaute Fotos werden bei Verwendung von images.unsplash.com geladen. |
+| `window_background` | Standard `weather`. Fotomotive für Sonne, Wolken, Regen, Schnee, Abend, Berge, Meer und Nacht. `weather` folgt der Wetterentität, `auto` dem Sonnenstand. Eingebaute Fotos werden bei Verwendung von images.unsplash.com geladen. |
 | `weather_entity`, `animate_background` | Wetterquelle und sanfte Bewegung des Hintergrunds. Reduzierte Bewegung des Betriebssystems wird respektiert. |
 | `backgroundImage` | Eigenes Bild, z. B. `/local/bilder/fenster.jpg`. Wird ohne ausgewähltes Motiv verwendet. |
 
@@ -166,7 +164,7 @@ Im Kartenkatalog verwendet die Vorschau bevorzugt einen verfügbaren Antrieb mit
 
 Die Grafik in der Mitte zeigt die Öffnung des Rollladens. Per Maus oder Finger den Behang nach oben oder unten ziehen. Während des Ziehens zeigt das Prozentfeld unter dem kleinen Icon den Zielwert. Erst beim Loslassen sendet sie einen Positionsbefehl. **0 % ist geschlossen, 100 % ist vollständig geöffnet.** Mit der Tastatur ändern Pfeil hoch/runter den Wert um einen Prozentpunkt, Bild hoch/runter um zehn. Pos1 und Ende wählen die Endlagen.
 
-Uhr und Zahnrad liegen nebeneinander unten rechts in der Bedienleiste. Die **Uhr** öffnet Fahrzeiten, Öffnungs- und Schließregeln sowie Wochentage und Feiertage. Das **Zahnrad** öffnet verfügbare Messwerte, und Beschattung. Beide Dialoge bieten den Automatikschalter und speichern über **Regeln in Home Assistant speichern**. Dafür sind Administratorrechte erforderlich. Im visuellen Dashboard-Editor bleiben Entitäten, Name, Icon und das vollständige Regelformular erreichbar.
+Uhr und Zahnrad liegen nebeneinander oben rechts. Die **Uhr** öffnet Fahrzeiten, Öffnungs- und Schließregeln sowie Wochentage und Feiertage. Das **Zahnrad** öffnet verfügbare Messwerte, und Beschattung. Beide Dialoge bieten den Automatikschalter und speichern über **Regeln in Home Assistant speichern**. Dafür sind Administratorrechte erforderlich. Im visuellen Dashboard-Editor bleiben Entitäten, Name, Icon und das vollständige Regelformular erreichbar.
 
 Alle numerischen Einstellungen verwenden Slider. Fahrzeiten werden minutengenau angezeigt. Vorhandene Zeit- und Zahlenhelfer haben weiter Vorrang. Für **Sonnenposition**, **Zeit + Sonnenposition** und die positionsabhängige Beschattung sind **Nur Azimut**, **Nur Elevation** und **Azimut und Elevation** auswählbar. Jeder Bereich hat zwei einzeln fokussierbare Griffe mit sichtbaren Grenzwerten. Azimut darf über Norden laufen, Elevation muss aufsteigend sein. Beispiel: 180°–240° und 15°–45° erfordert gleichzeitig beide Bereiche einschließlich ihrer Grenzen. Fehlt eine benötigte Koordinate, entfällt die Auswertung einschließlich einer Endfahrt.
 

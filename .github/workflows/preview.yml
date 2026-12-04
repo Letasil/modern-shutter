@@ -1,7 +1,7 @@
 name: Capture README screenshots
 on:
   push:
-    branches: ['feature/live-weather-scenes']
+    branches: ['feature/production-preview-parity']
     paths: ['scripts/screenshots.cjs']
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/msc-preview" puppeteer-core@24.31.0 @mdi/js@7.4.47
           npm run build
-          (cd lab && node scripts/preview.mjs)
+          (cd lab && node scripts/preview.mjs --production)
           NODE_PATH="$RUNNER_TEMP/msc-preview/node_modules" node scripts/screenshots.cjs
       - name: Store screenshots on the feature branch
         run: |

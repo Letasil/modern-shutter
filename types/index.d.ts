@@ -16,9 +16,10 @@ type Schedule = Partial<Record<`${Side}Mode`, TravelMode> & Record<`${Side}Axes`
   Record<`${Side}${"Time"|"Clock"|"Sensor"|"LuxHelper"|"AngleHelper"}`, string> &
   Record<`${Side}${"Angle"|"Offset"|"Lux"|"AzStart"|"AzEnd"|"ElStart"|"ElEnd"}`, number>>;
 export interface ShutterRules extends Schedule {
+  week?: Array<Schedule & {previous?: boolean;openEnd?: string;closeEnd?: string}>; holidayInvert?:boolean;
   schema?: 1; enabled?: boolean; days?: number[];
   holiday?: boolean; holidayEntity?: string;
-  shade?: boolean; shadeMode?: "legacy"|"azimuth"|"independent"; axes?: SolarAxes;
+  shade?: boolean; shadeMode?: "combined"|"legacy"|"azimuth"|"independent"; axes?: SolarAxes;
   azStart?: number; azEnd?: number; elStart?: number; elEnd?: number;
   azEntity?: string; elEntity?: string; tempStart?: number; tempEnd?: number;
   holidayPolicy?: "skip"|"weekday"|"weekend"|"custom"; holidayOpenTime?: string; holidayCloseTime?: string; holidayShade?: boolean;
@@ -41,6 +42,6 @@ export interface ModernShutterCardConfig extends CoverOptions, Colours {
   labels?: boolean; buttons_position?: "auto"|"left"|"right"; compact?: boolean;
   window_background?: string; weather_entity?: `weather.${string}`; animate_background?: boolean;
   show_group_controls?: boolean; show_window_grid?: boolean; show_percentage?: boolean;
-  show_presets?: boolean; show_tilt?: boolean|"auto"; rtl?: boolean|"auto";
-  presets?: Array<{label?:string;position:number}>;
+  rollo_color?: string; show_buttons?: boolean; show_presets?: boolean; show_tilt?: boolean|"auto"; rtl?: boolean|"auto";
+  presets?: Array<{label?:string;enabled?:boolean;position:number}>;
 }
