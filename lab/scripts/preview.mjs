@@ -19,9 +19,14 @@ const h={language:navigator.language,locale:{language:navigator.language},user:{
  "weather.demo":samplestate("weather.demo","rainy",{supported_features:2}),
  "sun.sun":samplestate("sun.sun","above_horizon",{azimuth:200,elevation:25})}};
 let rules={shade:true,shadeMode:"combined",azEntity:"sensor.azimuth",elEntity:"sensor.elevation",tempEntity:"sensor.temperature",enabled:true,days:[0,1,2,3,4],openMode:"timeSolar"},revision=0;
-h.callWS=async m=>{if(m.type.endsWith("/save")){rules=structuredClone(m.rules);revision++}return m.type.endsWith("/appearance")?{appearance:rules.appearance||{},active:rules.shade||rules.enabled}:{rules:structuredClone(rules),revision}};
+const helpers=[];
+h.callWS=async m=>{
+ if(m.type==="input_boolean/list")return helpers;
+ if(m.type==="input_boolean/create"){const item={id:"msc_shade_demo",name:m.name};helpers.push(item);return item}
+ if(m.type==="config/entity_registry/get")return {platform:"input_boolean",unique_id:"msc_shade_demo"};
+ if(m.type.endsWith("/save")){rules=structuredClone(m.rules);revision++}return m.type.endsWith("/appearance")?{appearance:rules.appearance||{},active:rules.shade||rules.enabled}:{rules:structuredClone(rules),revision}};
 let nativeConfig={variables:{msc_schema:1,msc_cover:id,msc_rules:{schema:1,...rules,week:Array.from({length:7},()=>({}))}},initial_state:true};
 h.callApi=async(method,path,value)=>{if(method==="POST")nativeConfig=structuredClone(value);return structuredClone(nativeConfig)};
 h.callService=async(domain,svc,data)=>{const a=h.states[id].attributes,p=data.position??({open_cover:100,close_cover:0})[svc]??a.current_position;h.states[id]=samplestate(id,p?"open":"closed",{...a,current_position:p});card.hass=h};
-card.setConfig({entity:id,lab_id:"preview",show_presets:true,window_background:"weather",weather_entity:"weather.demo"});card.hass=h;
+card.setConfig({entity:id,...(${production} ? {} : {lab_id:"preview"}),show_presets:true,window_background:"weather",weather_entity:"weather.demo"});card.hass=h;
 </script></html>`);
