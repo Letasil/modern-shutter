@@ -182,6 +182,7 @@ async def async_setup(hass, config):
     hass.data[DOMAIN] = manager
     websocket_api.async_register_command(hass, read_rules)
     websocket_api.async_register_command(hass, save_rules)
+    websocket_api.async_register_command(hass, appearance)
     hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, manager.reconcile)
     hass.bus.async_listen(lovelace.EVENT_LOVELACE_UPDATED, manager.reconcile)
     async_track_time_interval(hass, manager.reconcile, timedelta(minutes=2))
