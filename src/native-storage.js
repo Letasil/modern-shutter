@@ -57,7 +57,79 @@ export async function saveNative(panel,plan){
     config=nativePolicy(cover,rules,plan,t);
     if(plan.choices.shade_end?.service)await ensureShadeMarker(hass,cover,t);
   }
+  const display=panel.displayConfig || {};
+  let sensor=original?.variables?.msc_window_guard ?? null;
+  if(display.block_close_if_open===true){
+    sensor=display.window_sensor;
+    if(typeof sensor!=="string" || !/^binary_sensor\.[a-z0-9_]+$/.test(sensor))throw Error(t("invalid")+" · "+t("window_sensor"));
+  }else if(display.block_close_if_open===false){sensor=null;}
+  protectNative(config,cover,sensor);
   await hass.callApi("POST","config/automation/config/"+automationId(cover),config);
   panel.original=await readNative(hass,cover,t);
   panel.initialRules=ruleSignature(rules);
+}
+
+// Migrate actions in place so adding a contact preserves older schedules and shading logic.
+export function protectNative(config,cover,sensor){
+  const tag="msc_window_guard";
+  const safe="is_state(msc_window_guard,'off')";
+  const current="state_attr('"+cover+"','current_position')";
+  const active=sensor!==null;
+  const checkSequence=steps=>{
+    if(!Array.isArray(steps))return steps;
+    const result=[];
+    for(const step of steps){
+      if(step.alias===tag)continue;
+      for(const key of ["then","else","default","sequence"])if(step[key])step[key]=checkSequence(step[key]);
+      for(const branch of step.choose||[])branch.sequence=checkSequence(branch.sequence);
+      const service=step.action||step.service;
+      if(active && ["cover.close_cover","cover.set_cover_position"].includes(service)){
+        const p=step.data?.position;
+        const up=service==="cover.set_cover_position" && Number.isInteger(p) && p>=0 && p<=100
+          ? (p===100?"true":"(has_value('"+cover+"') and is_number("+current+") and 0 <= ("+current+"|float(-1)) <= "+p+")"):"false";
+        result.push({alias:tag,condition:"template",value_template:"{{ "+safe+" or "+up+" }}"});
+      }
+      result.push(step);
+    }
+    return result;
+  };
+  config.actions=checkSequence(config.actions);
+  config.triggers=config.triggers.filter(tr=>tr.id!==tag);
+  if(config.conditions?.[0]?.alias===tag)config.conditions=config.conditions[0].conditions[1].conditions;
+  delete config.variables.msc_window_guard;
+  if(!active)return;
+  config.variables.msc_window_guard=sensor;
+  const closing="is_state('"+cover+"','closing') and not is_state('"+sensor+"','off') and (state_attr('"+cover+"','supported_features')|int(0)|bitwise_and(8)) != 0";
+  config.triggers.push({trigger:"template",id:tag,value_template:"{{ "+closing+" }}"});
+  const stopTrigger={condition:"trigger",id:tag};
+  config.conditions=[{alias:tag,condition:"or",conditions:[stopTrigger,{condition:"and",conditions:config.conditions||[]}]}];
+  config.actions.unshift({alias:tag,if:[stopTrigger],then:[
+    {if:[{condition:"template",value_template:"{{ "+closing+" }}"}],then:[{action:"cover.stop_cover",target:{entity_id:cover}}]},
+    {stop:tag}
+  ]});
+}
+
+// Only deploy a saved dashboard configuration. The editor may render unsaved drafts.
+export function dashboardUsesGuard(node,cover,sensor){
+  if(!node || typeof node!=="object")return false;
+  if(node.type==="custom:modern-shutter"){
+    return (node.entities || [node.entity]).some(item=>{
+      const c={...node,...(typeof item==="string"?{entity:item}:item)};
+      return c.entity===cover && c.block_close_if_open===true && c.window_sensor===sensor;
+    });
+  }
+  return Object.values(node).some(value=>dashboardUsesGuard(value,cover,sensor));
+}
+export async function syncNativeGuard(hass,c,original,t){
+  if(c.block_close_if_open!==true || original?.variables?.msc_window_guard===c.window_sensor && original?.variables?.msc_window_guard)return;
+  if(!/^binary_sensor\.[a-z0-9_]+$/.test(c.window_sensor||""))throw Error(t("window_sensor"));
+  const path=location.pathname.split("/")[1];
+  const dashboard=await hass.callWS({type:"lovelace/config",...(path && path!=="lovelace"?{url_path:path}:{})});
+  if(!dashboardUsesGuard(dashboard,c.entity,c.window_sensor))return;
+  const rules={schema:1,enabled:false,shade:false};
+  const config=original?structuredClone(original):nativePolicy(c.entity,rules,{triggers:[],choices:{}},t);
+  if(!original)config.initial_state=true;
+  protectNative(config,c.entity,c.window_sensor);
+  if(JSON.stringify(await readNative(hass,c.entity,t))!==JSON.stringify(original))throw Error(t("conflict"));
+  await hass.callApi("POST","config/automation/config/"+automationId(c.entity),config);
 }

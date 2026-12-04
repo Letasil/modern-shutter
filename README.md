@@ -1,5 +1,14 @@
 # Modern Shutter
 
+## Modern Shutter 2.3.2
+
+Der konfigurierte Fensterkontakt schützt jetzt auch Zeitpläne, Beschattung und Endfahrten. Bei aktiviertem Schutz gibt nur ein ausdrücklich geschlossener Kontakt Abwärtsfahrten frei. Für Positionsbefehle wird die aktuelle HA-Behangposition geprüft. Bei unbekannter Höhe bleiben Öffnen, Stopp und das Ziel 100 % verfügbar. Meldet der Antrieb eine laufende Schließfahrt und unterstützt Stopp, kann die aktive Serverregel beim Öffnen des Kontakts einen Stoppbefehl senden.
+
+Im visuellen Karteneditor unter **Einstellungen** den **Fenstersensor** wählen und **Schließen bei offenem Fenster sperren** aktivieren. Nach dem Update die Karte als Administrator öffnen und die Regeln für jeden betroffenen Rollladen einmal in Home Assistant speichern. Danach wirkt die Prüfung für diese Regeln bei geschlossenem Dashboard. Bei der separaten Lab-Installation auch den Begleiter aus dem Release aktualisieren und Home Assistant neu starten.
+
+Andere Automationen, direkte HA-Dienstaufrufe und physische Schalter haben eigene Befehlswege. Die Karte kann einen Motor ohne Zustandsrückmeldung oder Stopp-Unterstützung nicht zuverlässig während der Fahrt anhalten.
+
+
 ## Modern Shutter 2.3.1
 
 Die reguläre HACS-Karte `custom:modern-shutter` verwendet dieselbe Oberfläche wie die Simulation. Uhr und Zahnrad liegen oben rechts, bei sichtbaren Favoriten stehen die Fahrbuttons links und die vier Favoriten unter dem Fenster. Im Wettermodus folgt der Fensterausschnitt der aktuellen Wetterentität. Explizit deaktivierte Favoriten und Hintergründe bleiben deaktiviert.
@@ -59,7 +68,7 @@ presets:
 | `cover_type` | `auto`, `shutter`, `roller`, `venetian`, `curtain`, `curtain_left` oder `curtain_right`. Vorhänge werden horizontal gezogen. |
 | `show_tilt` | Bei unterstützten Geräten erscheint der Neigungsregler. `false` blendet ihn aus. |
 | `invert_position` | Kehrt Position und Fahrtrichtung der Kartensteuerung um. Serverregeln verwenden HA-Positionen. |
-| `block_close_if_open` | Sperrt manuelles Schließen und abwärts gerichtete Positionsbefehle der Karte bei offenem Fenster, auch im Gruppenbetrieb. Für unabhängige HA-Automationen gelten deren eigene Regeln. |
+| `block_close_if_open` | Sperrt Schließen und abwärts gerichtete Positionsbefehle der Karte und ihrer gespeicherten Regeln bei offenem Fenster, auch im Gruppenbetrieb. Für unabhängige HA-Automationen gelten deren eigene Regeln. |
 | `buttons_position`, `show_window_grid`, `show_percentage` | Fahrbuttons seitlich oder im Standardlayout platzieren, Fensterstreben und Prozentanzeige einstellen. Mit `show_buttons: false` werden die Fahrbuttons ausgeblendet. |
 | `slats_color`, `fabric_color`, `frame_color` | CSS-Farben. Mit `_light` und `_dark` je Theme überschreibbar. |
 | `window_background` | Standard `weather`. Fotomotive für Sonne, Wolken, Regen, Schnee, Abend, Berge, Meer und Nacht. `weather` folgt der Wetterentität, `auto` dem Sonnenstand. Eingebaute Fotos werden bei Verwendung von images.unsplash.com geladen. |

@@ -31,6 +31,7 @@ class ModernShutterEditor extends HTMLElement {
       block_close_if_open:["checkbox"],compact:["checkbox"],show_group_controls:["checkbox"]};
     const values={cover_type:"auto",show_buttons:true,labels:true,show_percentage:true,animate_background:true,show_group_controls:true,buttons_position:"auto",window_background:"off",...c};
     for(const [key,spec] of Object.entries(appearance))field(h,options,values,key,spec,update);
+    const guardHint=document.createElement("p");guardHint.textContent=t("guardSave");options.append(guardHint);
     appearanceFields(h,options,c,update);
     const listEditor=(key,title,initial,fields,newEntry)=>{
       const section=document.createElement("details"), heading=document.createElement("summary");

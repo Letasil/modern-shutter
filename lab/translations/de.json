@@ -221,5 +221,6 @@
   "lake": "See",
   "desert": "Wüste",
   "waterfall": "Wasserfall",
-  "customImage": "Eigenes Bild"
+  "customImage": "Eigenes Bild",
+  "guardSave": "Fensterschutz für Fahrregeln in Home Assistant bestätigen: Regeln als Administrator speichern."
 }

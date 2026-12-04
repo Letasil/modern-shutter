@@ -221,5 +221,6 @@
   "lake": "Göl",
   "desert": "Çöl",
   "waterfall": "Şelale",
-  "customImage": "Özel görsel"
+  "customImage": "Özel görsel",
+  "guardSave": "Otomatik hareketlerde pencere korumasını onaylamak için kuralları Home Assistant’ta yönetici olarak kaydedin."
 }

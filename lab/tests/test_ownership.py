@@ -87,3 +87,16 @@ class OwnershipTests(unittest.IsolatedAsyncioTestCase):
         self.board.async_load.return_value=[{**self.card,"lab_id":"other"},
                                            {**self.card,"type":"custom:modern-shutter"}]
         self.assertEqual((await self.rules.handle(self.base))[1],"owner_missing")
+
+    async def test_open_contact_blocks_shading_and_does_not_arm_return(self):
+        self.card.update(block_close_if_open=True, window_sensor="binary_sensor.window")
+        self.hass.states=MagicMock()
+        self.hass.states.is_state.return_value=False
+        self.hass.states.get.return_value=SimpleNamespace(state="open",attributes={"current_position":70})
+        await self.rules.handle(self.base)
+        await self.run({"trigger":{"id":"shade"}})
+        self.hass.services.async_call.assert_not_awaited()
+        self.assertFalse(next(iter(self.rules.records.values()))["active"])
+        self.hass.states.is_state.return_value=True
+        await self.run({"trigger":{"id":"shade"}})
+        self.hass.services.async_call.assert_awaited_once()

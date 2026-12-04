@@ -34,13 +34,20 @@ class ModernShutterCard extends HTMLElement {
       if(NATIVE){
         if(!this._hass.user?.is_admin || !this._hass.callApi)return;
         const saved=await readNative(this._hass,config.entity,translator(this._hass));
+        if(this.baseConfig!==config)return;
+        if(config.block_close_if_open===true)await syncNativeGuard(this._hass,config,saved,translator(this._hass));
         if(saved && this.baseConfig===config)this.applyAppearance({appearance:saved.variables.msc_rules.appearance,active:saved.initial_state});
         return;
       }
       const data=await this._hass.callWS({type:"modern_shutter_lab/appearance",owner:config.lab_id,
         cover:config.entity,dashboard:location.pathname.split("/")[1]||"lovelace"});
       if(this.baseConfig===config)this.applyAppearance(data);
-    }catch{ /* The standalone visual preview also works without the local integration. */ }
+    }catch{
+      if(NATIVE && config.block_close_if_open && this.baseConfig===config){
+        const status=this.shadowRoot.querySelector("output");
+        if(status)status.textContent=translator(this._hass)("guardSave");
+      }
+    }
   }
   applyAppearance(data){
     this.ruleActive=data.active;
@@ -81,13 +88,13 @@ class ModernShutterCard extends HTMLElement {
   async command(service,data={}) {
     const status = this.shadowRoot.querySelector("output");
     status.textContent = "";
-    const c=this.config, locked=c.block_close_if_open && this._hass.states[c.window_sensor]?.state==="on";
-    if(locked && (service==="close_cover" || service==="set_cover_position" && (this.current==null || data.position<this.current))) {
-      status.textContent=translator(this._hass)("protect_window");this.paint(this.current);return;
-    }
+    const c=this.config;
     if(c.invert_position) {
       if(service==="set_cover_position")data={...data,position:100-data.position};
       else service=({open_cover:"close_cover",close_cover:"open_cover"})[service] || service;
+    }
+    if(!permitsCoverCommand(c,this._hass.states,service,data.position)){
+      status.textContent=translator(this._hass)("protect_window");this.paint(this.current);return;
     }
     this.feedback("light");
     try { await this._hass.callService("cover",service,{entity_id:this.config.entity,...data}); }
@@ -208,10 +215,10 @@ class ModernShutterCard extends HTMLElement {
     const windowOpen=h.states[c.window_sensor]?.state==="on";
     q(".window-status").hidden=!windowOpen;
     q(".window-status").textContent=windowOpen?t("windowOpen"):"";
-    const locked=c.block_close_if_open && windowOpen;
+
     for (const [i,btn] of [...root.querySelectorAll("[data-svc]")].entries()){
       const feature=(c.invert_position?[2,8,1]:[1,8,2])[i];
-      btn.disabled=!ready || !(caps & feature) || [this.current===100 && !moving,!moving,(this.current===0 && !moving)||locked][i];
+      btn.disabled=!ready || !(caps & feature) || [this.current===100 && !moving,!moving,(this.current===0 && !moving)][i] || !permitsCoverCommand(c,h.states,["open_cover","stop_cover","close_cover"][c.invert_position?2-i:i]);
     }
     const type=coverType(c,a), frame=q(".shutter");frame.dataset.type=type;
     frame.dataset.grid=String(!!c.show_window_grid);
@@ -234,7 +241,7 @@ class ModernShutterCard extends HTMLElement {
     q(".tilt").value=a.current_tilt_position??50;
     frame.style.setProperty("--tilt",String((a.current_tilt_position??50)/100));
     for(const btn of root.querySelectorAll("[data-preset]")){
-      btn.disabled=!enabled || (locked && (this.current==null || +btn.dataset.preset<this.current));
+      btn.disabled=!enabled || !permitsCoverCommand(c,h.states,"set_cover_position",c.invert_position?100-Number(btn.dataset.preset):Number(btn.dataset.preset));
       btn.setAttribute("aria-pressed",ready && this.current===+btn.dataset.preset);
     }
     const graphic=q(".shutter");graphic.tabIndex=enabled?0:-1;graphic.setAttribute("aria-disabled",!enabled);
