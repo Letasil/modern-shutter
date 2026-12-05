@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {permitsCoverCommand} from "../lab/src/window-guard.js";
+import {permitsCoverCommand} from "../src/window-guard.js";
 import {protectNative,dashboardUsesGuard} from "../src/native-storage.js";
 const c={entity:"cover.office",block_close_if_open:true,window_sensor:"binary_sensor.window"};
 test("window interlock checks the HA service and last reported HA position",()=>{

@@ -6,6 +6,13 @@ class ModernShutterCard extends HTMLElement {
     const selected = usable.find(s => Number.isFinite(s.attributes.current_position)) || usable[0] || covers[0];
     return {entity:selected?.entity_id || ""};
   }
+  set preview(value){this.toggleAttribute("preview",!!value);}
+  connectedCallback(){
+    this.update();
+    for(let node=this.parentNode;node;node=node.parentNode||node.host){
+      if(["hui-card-preview","hui-card-picker"].includes(node.localName)){this.setAttribute("preview","");break;}
+    }
+  }
   getGridOptions() { return {columns:6, min_columns:3, rows:"auto"}; }
   feedback(kind) {
     this.dispatchEvent(new CustomEvent("haptic",{detail:kind,bubbles:true,composed:true}));
@@ -13,10 +20,59 @@ class ModernShutterCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode:"open"}); }
   getCardSize() { return Math.ceil(this.offsetHeight / 50) || 5; }
   setConfig(config) {
-    this.config = {...config}; this.last = null; this.built = false; this.autoId = undefined;
+    this.draftAppearance=null;this.baseConfig={...config};this.appearanceRequested=false;this.ruleActive=undefined;
+    this.config = this.displayConfig(config); this.last = null; this.built = false; this.autoId = undefined;
     this.update();
   }
+  displayConfig(config){
+    return {show_presets:true,window_background:config.backgroundImage?"customImage":"weather",...config};
+  }
   set hass(value) { this._hass = value; this.update(); }
+  async loadAppearance(config){
+    this.appearanceRequested=true;
+    try{
+      if(!this._hass.user?.is_admin || !this._hass.callApi)return;
+      const saved=await readNative(this._hass,config.entity,translator(this._hass));
+      if(this.baseConfig!==config)return;
+      if(config.block_close_if_open===true)await syncNativeGuard(this._hass,config,saved,translator(this._hass));
+      if(saved && this.baseConfig===config)this.applyAppearance({appearance:saved.variables.msc_rules.appearance,active:saved.initial_state});
+    }catch{
+      if(config.block_close_if_open && this.baseConfig===config){
+        const status=this.shadowRoot.querySelector("output");
+        if(status)status.textContent=translator(this._hass)("guardSave");
+      }
+    }
+  }
+  paintWindow(c){
+    const frame=this.shadowRoot.querySelector(".shutter"),h=this._hass;
+    if(!frame || !h)return;
+    useColours(frame,c,h.themes?.darkMode ?? matchMedia("(prefers-color-scheme: dark)").matches);
+    const image=frame.querySelector(".backdrop-image"),source=backgroundSource(c,h);
+    if(image.dataset.source!==source){
+      image.dataset.source=source;image.hidden=true;
+      try{const url=new URL(source,document.baseURI);if(source && ["http:","https:"].includes(url.protocol)){
+        image.onload=()=>{image.hidden=false;};image.onerror=()=>{image.hidden=true;};image.src=url.href;
+      }else image.removeAttribute("src");}catch{image.removeAttribute("src");}
+    }
+    const animated=!!source && c.animate_background!==false;
+
+    const scene=source?sceneFor(c,h):"";
+    image.parentElement.dataset.scene=scene;
+    const pane=image.parentElement;
+    const weather=c.window_background==="weather"?h.states[weatherId(c,h)]?.state:"";
+    pane.dataset.weather=weather||"";
+    pane.dataset.motion=animated?"on":"off";
+    pane.dataset.effect=({fog:"fog",hail:"hail","snowy-rainy":"sleet"})[weather]||scene;
+  }
+  applyAppearance(data){
+    this.ruleActive=data.active;
+    this.config=this.displayConfig({...this.baseConfig,...data.appearance});
+    if(this.shadowRoot.querySelector("dialog")?.open){
+      this.paintWindow({...this.config,...this.draftAppearance});
+      return;
+    }
+    this.built=false;this.update();
+  }
   group(h,c,t) {
     if(!this.built){
       this.shadowRoot.innerHTML='<style>'+styles+'</style><section class="collection"><h2></h2><div class="group-actions"></div><div class="members"></div></section>';
@@ -29,7 +85,7 @@ class ModernShutterCard extends HTMLElement {
         child.setConfig({...shared,...(typeof entry==="string"?{entity:entry}:entry)});
         members.append(child);
       }
-      if(entities.length>1 && c.show_group_controls!==false){
+      if(entities.length>1 && c.show_group_controls!==false && c.show_buttons!==false){
         for(const [key,svc] of [["open","open_cover"],["stop","stop_cover"],["close","close_cover"]]){
           const button=document.createElement("button");
           const icon=document.createElement("ha-icon");
@@ -51,13 +107,13 @@ class ModernShutterCard extends HTMLElement {
   async command(service,data={}) {
     const status = this.shadowRoot.querySelector("output");
     status.textContent = "";
-    const c=this.config, locked=c.block_close_if_open && this._hass.states[c.window_sensor]?.state==="on";
-    if(locked && (service==="close_cover" || service==="set_cover_position" && (this.current==null || data.position<this.current))) {
-      status.textContent=translator(this._hass)("protect_window");this.paint(this.current);return;
-    }
+    const c=this.config;
     if(c.invert_position) {
       if(service==="set_cover_position")data={...data,position:100-data.position};
       else service=({open_cover:"close_cover",close_cover:"open_cover"})[service] || service;
+    }
+    if(!permitsCoverCommand(c,this._hass.states,service,data.position)){
+      status.textContent=translator(this._hass)("protect_window");this.paint(this.current);return;
     }
     this.feedback("light");
     try { await this._hass.callService("cover",service,{entity_id:this.config.entity,...data}); }
@@ -66,14 +122,22 @@ class ModernShutterCard extends HTMLElement {
   build(t) {
     const root = this.shadowRoot;
     this.drag = null;
+    const c=this.config;
+    const presets=(c.show_presets??Array.isArray(c.presets))?presetSlots(c).filter(slot=>slot.enabled):[];
+    const combined=c.show_buttons!==false && presets.length>0;
     root.innerHTML = `<style>${styles}</style><ha-card><main><header><div class="icon-reading"><ha-icon></ha-icon><bdi class="amount"></bdi></div><h2></h2><span class="window-status" hidden></span>
-      </header>
+      <div class="menu-tools">${[["schedule","clock-outline"],["settings","cog-outline"]].map(([key,icon])=>`<button class="tool" data-menu="${key}" aria-label="${esc(t(key))}" title="${esc(t(key))}"><ha-icon aria-hidden="true" icon="mdi:${icon}"></ha-icon></button>`).join("")}</div></header>
       <div class="stage"><div class="shutter" role="slider" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(t("position"))}"><div class="pane"><img class="backdrop-image" alt="" hidden></div><div class="roller-head"></div><div class="slats"></div></div></div><div class="extras"></div>
-      <div class="state"></div><output role="status"></output><div class="controls">${[["open","chevron-up","open_cover"],["stop","stop","stop_cover"],["close","chevron-down","close_cover"]].map(([key,icon,svc])=>`<button data-svc="${svc}" title="${esc(t(key))}" aria-label="${esc(t(key))}"><ha-icon icon="mdi:${icon}"></ha-icon>${this.config.labels===false?"":esc(t(key))}</button>`).join("")}<div class="menu-tools">${[["schedule","clock-outline"],["settings","cog-outline"]].map(([key,icon])=>`<button class="tool" data-menu="${key}" aria-label="${esc(t(key))}" title="${esc(t(key))}"><ha-icon aria-hidden="true" icon="mdi:${icon}"></ha-icon></button>`).join("")}</div></div></main></ha-card>
+      <div class="state"></div><output role="status"></output><div class="controls">${[["open","chevron-up","open_cover"],["stop","stop","stop_cover"],["close","chevron-down","close_cover"]].map(([key,icon,svc])=>`<button data-svc="${svc}" title="${esc(t(key))}" aria-label="${esc(t(key))}"><ha-icon icon="mdi:${icon}"></ha-icon>${combined || c.labels===false?"":esc(t(key))}</button>`).join("")}</div></main></ha-card>
       <dialog><header><h2></h2><button class="tool" title="${esc(t("dismiss"))}" aria-label="${esc(t("dismiss"))}"><ha-icon icon="mdi:close"></ha-icon></button></header><div class="metrics"></div><section></section></dialog>`;
-    const c=this.config, extras=root.querySelector(".extras");
-    if (c.show_presets || (c.presets && c.show_presets!==false)){
-      for(const preset of c.presets || [0,15,50,100].map(position=>({position}))){
+    const extras=root.querySelector(".extras");
+    if(c.show_buttons!==false && (combined || ["left","right"].includes(c.buttons_position))){
+      const stage=root.querySelector(".stage"),rail=document.createElement("div");
+      rail.className="travel-rail";rail.append(...root.querySelectorAll("[data-svc]"));
+      stage.prepend(rail);stage.classList.add("with-favorites");stage.dataset.rail=c.buttons_position==="right"?"right":"left";
+    }
+    if(presets.length){
+      for(const preset of presets){
         if(!Number.isInteger(preset.position)||preset.position<0||preset.position>100)continue;
         const btn=document.createElement("button");btn.textContent=preset.label || new Intl.NumberFormat(this._hass.language,{style:"percent"}).format(preset.position/100);
         btn.title=t("position")+" "+btn.textContent;btn.dataset.preset=preset.position;
@@ -92,7 +156,22 @@ class ModernShutterCard extends HTMLElement {
       dialog.querySelector(".metrics").hidden=view!=="settings";
       const section=dialog.querySelector("section");section.replaceChildren();
       if(validEntity(this.config.entity,["cover"])) {
-        const panel=document.createElement("modern-shutter-rule-form");section.append(panel);panel.setup(this._hass,this.config.entity,view);
+        const panel=document.createElement("modern-shutter-rule-form");section.append(panel);panel.displayConfig=this.config;
+        let saved;
+        panel.addEventListener("appearance-preview",event=>{
+          this.draftAppearance=event.detail;
+          this.paintWindow({...this.config,...event.detail});
+        });
+        panel.addEventListener("rules-saved",event=>{
+          saved=event.detail;
+          if(!dialog.open)this.applyAppearance(saved);
+        });
+        dialog.addEventListener("close",()=>{
+          this.draftAppearance=null;
+          if(saved)this.applyAppearance(saved);
+          else this.paintWindow(this.config);
+        },{once:true});
+        panel.setup(this._hass,this.config.entity,view);
       } else section.textContent=t("chooseCover");
       dialog.showModal();
     };
@@ -125,6 +204,7 @@ class ModernShutterCard extends HTMLElement {
       if(!Object.hasOwn(keys,e.key))return;
       e.preventDefault();this.command("set_cover_position",{position:Math.max(0,Math.min(100,keys[e.key]))});
     };
+    root.querySelectorAll("[data-svc]").forEach(b=>b.hidden=c.show_buttons===false);
     this.built = true;
   }
   paint(value) {
@@ -138,6 +218,7 @@ class ModernShutterCard extends HTMLElement {
   update() {
     const h = this._hass,c = this.config;
     if (!h || !c) return;
+    if(!this.appearanceRequested && c.entity && !c.entities)this.loadAppearance(this.baseConfig);
     const lang = h.locale?.language || h.language;
     const t = translator(h);
     const redraw = !this.built || this.lang !== lang;
@@ -146,12 +227,9 @@ class ModernShutterCard extends HTMLElement {
       if(redraw)this.built=false;this.lang=lang;this.group(h,c,t);return;
     }
     if (redraw) { this.build(t); this.lang = lang; }
+    this.toggleAttribute("data-example",!c.entity);
     const state = h.states[c.entity], a = state?.attributes || {};
-    if (validEntity(c.entity,["cover"]) && (redraw || this.registry !== h.entities || (this.autoId && !h.states[this.autoId]))) {
-      this.autoId = ownedState(h,c.entity)?.entity_id;
-      this.registry = h.entities;
-    }
-    const auto = h.states[this.autoId || ("automation.modern_shutter_"+(c.entity || "").replace(".","_"))];
+    const auto=ownedState(h,c.entity) || (this.ruleActive==null?undefined:{state:this.ruleActive?"on":"off"});
     const watched = [state,auto,h.states[c.sunEntity],h.states[c.temperature],h.states[c.illuminance],h.states[c.window_sensor],h.states["sun.sun"],h.states[c.weather_entity || (c.window_background==="weather" && Object.keys(h.states).find(id=>id.startsWith("weather.")))],h.themes?.darkMode];
     if (!redraw && this.last && watched.every((value,i)=>value===this.last[i])) return;
     this.last = watched;
@@ -168,33 +246,23 @@ class ModernShutterCard extends HTMLElement {
     const windowOpen=h.states[c.window_sensor]?.state==="on";
     q(".window-status").hidden=!windowOpen;
     q(".window-status").textContent=windowOpen?t("windowOpen"):"";
-    const locked=c.block_close_if_open && windowOpen;
+
     for (const [i,btn] of [...root.querySelectorAll("[data-svc]")].entries()){
       const feature=(c.invert_position?[2,8,1]:[1,8,2])[i];
-      btn.disabled=!ready || !(caps & feature) || [this.current===100 && !moving,!moving,(this.current===0 && !moving)||locked][i];
+      btn.disabled=!ready || !(caps & feature) || [this.current===100 && !moving,!moving,(this.current===0 && !moving)][i] || !permitsCoverCommand(c,h.states,["open_cover","stop_cover","close_cover"][c.invert_position?2-i:i]);
     }
     const type=coverType(c,a), frame=q(".shutter");frame.dataset.type=type;
     frame.dataset.grid=String(!!c.show_window_grid);
     frame.setAttribute("aria-orientation",type.startsWith("curtain")?"horizontal":"vertical");frame.title=t("position");
-    frame.classList.toggle("moving",moving);useColours(frame,c,h.themes?.darkMode ?? matchMedia("(prefers-color-scheme: dark)").matches);
-    const image=q(".backdrop-image"),source=backgroundSource(c,h);
-    if(image.dataset.source!==source){
-      image.dataset.source=source;image.hidden=true;
-      try{const url=new URL(source,document.baseURI);if(source && ["http:","https:"].includes(url.protocol)){
-        image.onload=()=>{image.hidden=false;};image.onerror=()=>{image.hidden=true;};image.src=url.href;
-      }else image.removeAttribute("src");}catch{image.removeAttribute("src");}
-    }
-    const animated=!!source && c.animate_background!==false;
-    image.classList.toggle("animated",animated);
-    const scene=source?sceneFor(c,h):"";
-    image.parentElement.dataset.scene=scene;
-    image.parentElement.dataset.effect=animated?scene:"";
+    frame.classList.toggle("moving",moving);this.paintWindow(this.draftAppearance?{...c,...this.draftAppearance}:c);
     q(".amount").hidden=c.show_percentage===false;
     q(".tilt").hidden=!(ready && (caps&128) && c.show_tilt!==false);
     q(".tilt").value=a.current_tilt_position??50;
     frame.style.setProperty("--tilt",String((a.current_tilt_position??50)/100));
-    for(const btn of root.querySelectorAll("[data-preset]"))btn.disabled=!enabled || (locked && (this.current==null || +btn.dataset.preset<this.current));
-    q("main").dataset.side=["left","right"].includes(c.buttons_position)?c.buttons_position:"";
+    for(const btn of root.querySelectorAll("[data-preset]")){
+      btn.disabled=!enabled || !permitsCoverCommand(c,h.states,"set_cover_position",c.invert_position?100-Number(btn.dataset.preset):Number(btn.dataset.preset));
+      btn.setAttribute("aria-pressed",ready && this.current===+btn.dataset.preset);
+    }
     const graphic=q(".shutter");graphic.tabIndex=enabled?0:-1;graphic.setAttribute("aria-disabled",!enabled);
     if(!enabled)this.drag=null;
     this.paint(this.drag?.value??this.current);

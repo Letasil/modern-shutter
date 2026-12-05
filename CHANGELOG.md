@@ -1,5 +1,14 @@
 # Changelog
 
+## Modern Shutter 3.0.0
+
+Das Foto im Fenster steht still. Transparente Wolken ziehen im Himmel, Schneeflocken fallen in zwei Ebenen, Regentropfen fallen vor dem Motiv und Sterne funkeln bei klarer Nacht. Eigene Fotos und Landschaftsmotive ohne Wettereffekt bleiben ruhig. Bei ausgeschalteter Hintergrundanimation oder reduzierter Bewegung bleibt die Wetterszene statisch.
+
+Im Modus **Wetter** bestimmt der aktuelle Zustand der ausgewählten HA-Wetterentität das Motiv. Schauer, Starkregen, Schnee, Schneeregen, Hagel, Nebel, bewölkter Himmel, Sonne und klare Nacht werden passend dargestellt.
+
+**Installation:** Das HACS-Modul registriert ausschließlich `custom:modern-shutter`. Das Release enthält das Kartenmodul und seine interaktive Vorschau. Bestehende reguläre Karten behalten ihre Konfiguration. Wer noch eine separate Lab-Kachel nutzt, richtet eine reguläre Karte für dieselbe Cover-Entität ein und überträgt die gewünschten Fahrregeln. Vor dem Aktivieren der neuen Fahrregeln die alten Lab-Fahrregeln deaktivieren. Eine manuell installierte Lab-Ressource und ihr Begleiter werden durch ein HACS-Update nicht deinstalliert.
+
+
 ## Modern Shutter 2.3.2
 
 Rollofarbe, Fenstermotiv und eigene Bild-URL lassen sich im Zahnrad-Menü auswählen. Die Auswahl erscheint in der Karte und wird mit „Regeln in Home Assistant speichern“ übernommen. Die Kartenvorschau passt sich dem verfügbaren Platz an und ist maximal 340 Pixel breit. Bei aktivierter Hintergrundanimation bewegen sich auch die Fotos im festen Fensterausschnitt. Regen fällt, Schnee rieselt und zwei getrennte Sterngruppen funkeln.

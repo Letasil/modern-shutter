@@ -3,8 +3,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { compile } from "../src/automation.js";
 
-import {compile as compileDaily} from "../lab/src/automation.js";
-import {normalizeRules as dailyRules} from "../lab/src/model.js";
+import {compile as compileDaily} from "../src/daily-automation.js";
+import {normalizeRules as dailyRules} from "../src/daily-model.js";
 import {nativePolicy,protectNative} from "../src/native-storage.js";
 
 const folder = process.argv[2];

@@ -1,8 +1,8 @@
 name: Capture README screenshots
 on:
   push:
-    branches: ['feature/window-interlock']
-    paths: ['scripts/screenshots.cjs', 'lab/scripts/preview.mjs']
+    branches: ['feature/weather-elements']
+    paths: ['scripts/screenshots.cjs', 'scripts/preview.mjs', 'src/styles.js']
   workflow_dispatch:
 permissions:
   contents: write
@@ -18,7 +18,7 @@ jobs:
           python3 -m pip install --target "$RUNNER_TEMP/msc-pillow" Pillow==11.3.0
           export PYTHONPATH="$RUNNER_TEMP/msc-pillow"
           npm run build
-          (cd lab && node scripts/preview.mjs --production)
+          node scripts/preview.mjs
           NODE_PATH="$RUNNER_TEMP/msc-preview/node_modules" node scripts/screenshots.cjs
       - name: Store screenshots on the feature branch
         run: |

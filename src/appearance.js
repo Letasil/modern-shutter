@@ -17,7 +17,7 @@ function sceneFor(c,h){
   const mode=c.window_background;
   if(mode==="weather"){
     const state=h.states[weatherId(c,h)]?.state;
-    const conditions={sunny:"sunny","clear-night":"night",rainy:"rainy",pouring:"rainy",lightning:"rainy","lightning-rainy":"rainy",snowy:"snowy","snowy-rainy":"snowy",hail:"snowy",cloudy:"cloudy",partlycloudy:"cloudy",fog:"cloudy",windy:"cloudy","windy-variant":"cloudy"};
+    const conditions={sunny:"sunny","clear-night":"night",rainy:"rainy",pouring:"rainy",lightning:"cloudy","lightning-rainy":"rainy",snowy:"snowy","snowy-rainy":"snowy",hail:"snowy",cloudy:"cloudy",partlycloudy:"sky",fog:"cloudy",windy:"cloudy","windy-variant":"cloudy"};
     return Object.hasOwn(conditions,state)?conditions[state]:"";
   }
   if(mode==="auto"){
@@ -42,7 +42,7 @@ function coverType(config, attrs){
 const palette={wood:"#a57750",sage:"#97a58d",burgundy:"#804453"};
 function useColours(element,config,dark){
   for(const key of ["slats_color","fabric_color","frame_color"]){
-    const value=config[key+(dark?"_dark":"_light")] || config[key] || (key==="slats_color" && config.color);
+    const value=(config.rollo_color!=="auto" && config.rollo_color) || config[key+(dark?"_dark":"_light")] || config[key] || (key==="slats_color" && config.color);
     const color=palette[value] || value;
     if(color && CSS.supports("color",color))element.style.setProperty("--"+key,color);
     else element.style.removeProperty("--"+key);

@@ -1,4 +1,4 @@
-import {normalizeRules, validEntity} from "./model.js";
+import {normalizeRules, validEntity} from "./daily-model.js";
 const timeString = minutes => [Math.floor(minutes/60),minutes%60].map(n=>String(n).padStart(2,"0")).join(":");
 const timeMinutes = value => {
   const [hours,minutes]=value.split(":").map(Number);

@@ -1,6 +1,6 @@
 {
   "name": "modern-shutter",
-  "version": "2.3.2",
+  "version": "3.0.0",
   "description": "Glass shutter controls and server-side schedules for Home Assistant.",
   "type": "module",
   "private": true,
@@ -9,8 +9,8 @@
   "repository": "github:Letasil/modern-shutter",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test",
-    "version": "2.3.2",
+    "test": "node --test tests/*.test.js",
+    "version": "node scripts/build.mjs && git add dist/modern-shutter.js hacs.json",
     "preversion": "npm test"
   }
 }

@@ -7,7 +7,7 @@ function field(hass, parent, model, key, spec, onChange) {
   caption.textContent = t(key);
   label.append(caption);
   const [kind, ...args] = spec;
-  if (["number","time","steps"].includes(kind)) {
+  if (["number","time"].includes(kind)) {
     const input = document.createElement("input"), readout = document.createElement("bdi");
     input.type = "range";input.title=t(key); input.setAttribute("aria-label",t(key));
     let decode;
@@ -15,14 +15,11 @@ function field(hass, parent, model, key, spec, onChange) {
       const [hours,minutes] = model[key].split(":").map(Number);
       input.min=0; input.max=1439; input.value=hours*60+minutes;
       decode=n=>[Math.floor(n/60),n%60].map(v=>String(v).padStart(2,"0")).join(":");
-    } else if (kind === "steps") {
-      input.min=0; input.max=args.length-1; input.value=args.indexOf(model[key]); decode=n=>args[n];
     } else {
-      [input.min,input.max,input.step]=args; input.value=key==="pause" && model[key]==="midnight"?1440:model[key]; decode=n=>n;
+      [input.min,input.max,input.step]=args; input.value=model[key]; decode=n=>n;
     }
-    const update=()=>{const v=decode(input.valueAsNumber);readout.textContent=kind==="steps"?t(v):v;input.setAttribute("aria-valuetext",readout.textContent);};
+    const update=()=>{const v=decode(input.valueAsNumber);readout.textContent=v;input.setAttribute("aria-valuetext",readout.textContent);};
     update();
-    if(key==="pause" && model[key]==="midnight"){readout.textContent=t("midnight");input.setAttribute("aria-valuetext",readout.textContent);}
     input.oninput=update;input.onchange=()=>{update();onChange(key,decode(input.valueAsNumber));};
     caption.append(" ",readout);label.append(input);parent.append(label);return;
   }
@@ -63,72 +60,82 @@ function field(hass, parent, model, key, spec, onChange) {
   label.append(input);
   parent.append(label);
 }
-function rangePair(parent, rules, prefix, axis, t) {
+function rangePair(parent, rules, prefix, axis, t, time=false) {
   const box=document.createElement("div"), track=document.createElement("div"), caption=document.createElement("div");
   box.className="range-pair";track.className="range-track";box.append(caption,track);parent.append(box);
-  const keys=["Start","End"].map(end=>prefix ? prefix+axis[0].toUpperCase()+axis.slice(1)+end : axis+end);
+  const keys=time?[prefix+"Time",prefix+"End"]:["Start","End"].map(end=>prefix?prefix+axis[0].toUpperCase()+axis.slice(1)+end:axis+end);
+  const min=time||axis==="az"?0:-90, max=time?1439:axis==="az"?360:90, step=time?1:.1;
   const handles=keys.map((key,i)=>{
-    const el=document.createElement("input");el.type="range";el.min=axis==="az"?0:axis==="temp"?-80:-90;el.max=axis==="az"?360:axis==="temp"?80:90;el.step=0.1;el.value=rules[key];
-    el.title=t(axis+(i?"End":"Start"));el.setAttribute("aria-label",el.title);track.append(el);return el;
+    const el=document.createElement("input");el.type="range";el.min=min;el.max=max;el.step=step;
+    el.value=time?timeMinutes(rules[key]):rules[key];el.title=t(time?(i?"windowEnd":"windowStart"):axis+(i?"End":"Start"));
+    el.setAttribute("aria-label",el.title);track.append(el);return el;
   });
   const refresh=()=>{
-    caption.textContent=keys.map((key,i)=>t(axis+(i?"End":"Start"))+" "+rules[key]+t(axis==="temp"?"celsiusUnit":"angleUnit")).join("  ·  ");
     const [a,b]=handles.map(h=>h.valueAsNumber);
-    handles[1].setCustomValidity((axis==="az"?a%360===b%360:a>=b)?t("invalid"):"");
-    handles.forEach((h,i)=>h.setAttribute("aria-valuetext",rules[keys[i]]+t(axis==="temp"?"celsiusUnit":"angleUnit")));
+    track.style.setProperty("--lo",100*(a-min)/(max-min)+"%");track.style.setProperty("--hi",100*(b-min)/(max-min)+"%");
+    const values=handles.map(h=>time?timeString(h.valueAsNumber):h.value+t("angleUnit"));
+    caption.textContent=handles.map((h,i)=>h.title+" "+values[i]).join(" · ");
+    handles.forEach((h,i)=>h.setAttribute("aria-valuetext",values[i]));
   };
-  handles.forEach((el,i)=>el.oninput=()=>{rules[keys[i]]=el.valueAsNumber;refresh();});
+  handles.forEach((el,i)=>el.oninput=()=>{
+    const neighbor=handles[1-i].valueAsNumber, distance=time?0:step;
+    const value=i?Math.max(el.valueAsNumber,neighbor+distance):Math.min(el.valueAsNumber,neighbor-distance);
+    el.value=Math.round(value*10)/10;rules[keys[i]]=time?timeString(el.valueAsNumber):el.valueAsNumber;refresh();
+  });
   refresh();
 }
+function appearanceFields(hass,parent,config,update){
+  const t=translator(hass);
+  field(hass,parent,{rollo_color:config.rollo_color||"auto"},"rollo_color",["select","auto",...materialOptions],update);
+  const selected=config.window_background || (config.backgroundImage?"customImage":"weather");
+  const sourceBox=document.createElement("div"),imageBox=document.createElement("div");
+  field(hass,parent,{window_background:selected},"window_background",["select",...sceneOptions,"customImage"],(key,value)=>{
+    sourceBox.hidden=value!=="weather";imageBox.hidden=value!=="customImage";update(key,value);
+  });
+  sourceBox.hidden=selected!=="weather";parent.append(sourceBox);
+  field(hass,sourceBox,config,"weather_entity",["entity","weather"],update);
+  imageBox.hidden=selected!=="customImage";parent.append(imageBox);
+  field(hass,imageBox,config,"backgroundImage",["text"],update);
+  field(hass,parent,{animate_background:config.animate_background!==false},"animate_background",["checkbox"],update);
+  const slots=presetSlots(config);
+  const visible=config.show_presets??true;
+  const list=document.createElement("div");
+  field(hass,parent,{show_presets:visible},"show_presets",["checkbox"],(k,v)=>{update(k,v);list.hidden=!v;});
+  list.hidden=!visible;parent.append(list);
+  slots.forEach((slot,index)=>{
+    const row=document.createElement("fieldset"),legend=document.createElement("legend");
+    legend.textContent=t("favoriteSlot")+" "+(index+1);row.append(legend);list.append(row);
+    const save=(k,v)=>{slot[k]=v;update("presets",slots.map(s=>({...s})));};
+    field(hass,row,{enabledSlot:slot.enabled},"enabledSlot",["checkbox"],(_,v)=>save("enabled",v));
+    field(hass,row,{name:slot.label||""},"name",["text"],(_,v)=>save("label",v));
+    field(hass,row,slot,"position",["number",0,100,1],save);
+  });
+}
 class ShutterRules extends HTMLElement {
-  constructor() { super(); this.attachShadow({mode:"open"}); }
-  async setup(hass, cover, view="all") {
-    this.view=view; this.hass = hass;
-    this.cover = cover;
-    this.t = translator(hass);
-    this.path = "config/automation/config/" + automationId(cover);
-    this.message(this.t("loading"));
-    if (!hass.user?.is_admin) { this.message(this.t("admin")); return; }
-    try {
-      this.original = await this.read();
-      this.rules = normalizeRules(this.original?.variables?.msc_rules || {shadeMode:"independent"});
-      this.draw();
-    } catch (error) { this.message(this.detail(error)); }
+  constructor() {super();this.attachShadow({mode:"open"});this.day=0;}
+  async setup(hass,cover,view="settings"){
+    this.view=view;this.hass=hass;this.cover=cover;this.t=translator(hass);
+    if(!hass.user?.is_admin){this.message(this.t("admin"));return;}
+    this.rules=normalizeRules();this.canSave=false;
+    try{
+      this.original=await readNative(hass,cover,this.t);
+      this.rules=normalizeRules(displayedRules(this.original));
+      this.initialRules=ruleSignature(this.rules);
+      this.canSave=true;
+    }catch(error){this.notice=error.message||this.t("error");}
+    this.draw();
   }
-  detail(error) { return error.body?.message || error.message || this.t("error"); }
-  message(text) {
-    this.shadowRoot.innerHTML = '<style>'+styles+'</style><p role="status"></p>';
-    this.shadowRoot.querySelector("p").textContent = text;
-  }
-  async read() {
-    let config;
-    try { config = await this.hass.callApi("GET",this.path); }
-    catch (error) {
-      if (error.status_code === 404 || error.status === 404) return null;
-      throw error;
-    }
-    if (config?.variables?.msc_schema !== 1 || config.variables.msc_cover !== this.cover ||
-        config.variables.msc_rules?.schema !== 1) throw Error(this.t("conflict"));
-    return config;
-  }
-  async save(form) {
-    if (!form.reportValidity()) return;
-    const status = form.querySelector("output"), group = form.querySelector("fieldset");
-    group.disabled = true;
-    try {
-      const config = compile(this.cover,this.rules,this.t);
-      if (JSON.stringify(await this.read()) !== JSON.stringify(this.original)) throw Error(this.t("conflict"));
-      if (tracksShading(this.rules)) await ensureShadeMarker(this.hass,this.cover,this.t);
-      const previous = this.original?.variables?.msc_rules || {};
-      if (tracksShading(this.rules) && (!tracksShading(previous) || !previous.enabled)) {
-        const id = markerId(this.cover);
-        if (this.hass.states[id]?.state === "on") await this.hass.callService("input_boolean","turn_off",{entity_id:id});
-      }
-      await this.hass.callApi("POST",this.path,config);
-      this.original = await this.read();
-      status.textContent = this.t("saved");
-    } catch (error) { status.textContent = this.detail(error); }
-    finally { group.disabled = false; }
+  message(text){this.shadowRoot.textContent=text;}
+  async save(form){
+    if(!this.canSave || !form.reportValidity())return;
+    const status=form.querySelector("output"),fieldset=form.querySelector("fieldset");fieldset.disabled=true;
+    try{
+      const unchanged=this.original && ruleSignature(this.rules)===this.initialRules;
+      await saveNative(this,unchanged?null:compile(this.cover,this.rules,this.t));
+      status.textContent=this.t("saved");
+      this.dispatchEvent(new CustomEvent("rules-saved",{detail:{appearance:this.rules.appearance||{},active:this.rules.enabled||this.rules.shade}}));
+    }catch(error){status.textContent=error instanceof Error?error.message:this.t("error");}
+    finally{fieldset.disabled=false;}
   }
   draw() {
     const r = this.rules, root = this.shadowRoot, t = this.t;
@@ -139,66 +146,71 @@ class ShutterRules extends HTMLElement {
       head.textContent = t(key); group.append(head);
     };
     const add = (key,...spec) => field(this.hass,group,r,key,spec,(k,v) => {
-      if(k==="pauseOn") r.pause=v?"30":"0"; else r[k] = k==="pause"?String(v):v;
+      r[k]=v;
       form.querySelector("output").textContent = "";
-      if (["axes","openAxes","closeAxes","openMode","closeMode","shade","shadeMode","shadeExit","presence","holiday","holidayPolicy","pauseOn","tempEntity","azEntity","elEntity"].includes(k)) this.draw();
+      if (["axes","enabled","openAxes","closeAxes","openMode","closeMode","shade","shadeMode","shadeExit","presence","holidayEntity","holidayPolicy","tempEntity","azEntity","elEntity"].includes(k)) this.draw();
     });
-    const ranges = prefix => {
-      const key=prefix?prefix+"Axes":"axes";
-      add(key,"select","az","el","both");
-      for(const axis of ["az","el"]) if(r[key]===axis||r[key]==="both") rangePair(group,r,prefix,axis,t);
-    };
-    add("enabled","checkbox");
     if (this.view !== "settings") {
-    for (const side of ["open","close"]) {
-      section(side);
-      const mode = r[side+"Mode"];
-      add(side+"Mode","select","off","time","sun","reverseSun","angle","lux","hybrid","solar","timeSolar");
-      if (["time","hybrid","timeSolar"].includes(mode)) {
-        add(side+"Time","time"); add(side+"Clock","entity","input_datetime");
-      }
-      if (mode === "sun" || mode === "reverseSun") add(side+"Offset","number",-120,120,1);
-      if (["angle","hybrid"].includes(mode)) {
-        add(side+"Angle","number",-12,90,0.1); add(side+"AngleHelper","entity","input_number");
-      }
-      if (["solar","timeSolar"].includes(mode)) ranges(side);
-      if (mode === "lux") {
-        add(side+"Sensor","entity","sensor"); add(side+"Lux","number",0,1000000,1);
-        add(side+"LuxHelper","entity","input_number");
-      }
+    add("enabled","checkbox");
+    const days=document.createElement("div");days.className="days day-tabs";group.append(days);
+    for(let i=0;i<7;i++){
+      const button=document.createElement("button"),times=dayTimes(r,i);
+      button.type="button";button.textContent=t("day"+i);button.title=t("weekdayLong"+i);
+      button.setAttribute("aria-label",button.title);button.setAttribute("aria-pressed",i===this.day);
+      button.classList.toggle("scheduled",r.enabled && r.days.includes(i) && (times.openMode!=="off" || times.closeMode!=="off"));
+      button.onclick=()=>{this.day=i;this.draw();};days.append(button);
     }
-    section("days");
-    const days = document.createElement("div"); days.className = "days";
-    for (let i=0;i<7;i++) {
-      const button = document.createElement("button");
-      button.type = "button";button.title=t("day"+i); button.textContent = t("day"+i);
-      button.setAttribute("aria-pressed",r.days.includes(i));
-      button.onclick = () => {
-        r.days = r.days.includes(i) ? r.days.filter(d=>d!==i) : [...r.days,i].sort();
-        button.setAttribute("aria-pressed",r.days.includes(i));
-      };
-      days.append(button);
+    const index=this.day, day=r.week[index];
+    field(this.hass,group,{dayEnabled:r.days.includes(index)},"dayEnabled",["checkbox"],(_,v)=>{
+      r.days=v?[...new Set([...r.days,index])].sort():r.days.filter(i=>i!==index);this.draw();
+    });
+    if(index>0)field(this.hass,group,day,"previous",["checkbox"],(k,v)=>{day[k]=v;this.draw();});
+    const inherited=index>0 && day.previous;
+    const source=inherited?dayTimes(r,index):Object.assign(day,dayTimes(r,index));
+    const daily=document.createElement("fieldset");daily.disabled=!!inherited;group.append(daily);
+    const setting=(key,...spec)=>field(this.hass,daily,source,key,spec,(k,v)=>{
+      source[k]=v;if(k.endsWith("Mode")||k.endsWith("Axes"))this.draw();
+    });
+    for(const side of ["open","close"]){
+      const heading=document.createElement("h4");heading.textContent=t(side);daily.append(heading);
+      const mode=source[side+"Mode"];
+      setting(side+"Mode","select","off","time","sun","reverseSun","angle","lux","hybrid","solar","timeSolar");
+      if(["time","hybrid","timeSolar"].includes(mode)){
+        if(mode==="time")setting(side+"Time","time");else rangePair(daily,source,side,"",t,true);
+        setting(side+"Clock","entity","input_datetime");
+      }
+      if(["sun","reverseSun"].includes(mode))setting(side+"Offset","number",-120,120,1);
+      if(["angle","hybrid"].includes(mode)){setting(side+"Angle","number",-12,90,.1);setting(side+"AngleHelper","entity","input_number");}
+      if(["solar","timeSolar"].includes(mode)){
+        setting(side+"Axes","select","az","el","both");
+        for(const axis of ["az","el"])if([axis,"both"].includes(source[side+"Axes"]))rangePair(daily,source,side,axis,t);
+      }
+      if(mode==="lux"){setting(side+"Sensor","entity","sensor");setting(side+"Lux","number",0,1000000,1);setting(side+"LuxHelper","entity","input_number");}
     }
-    group.append(days);
-    add("holiday","checkbox");
-    if (r.holiday) {
-      add("holidayEntity","entity","binary_sensor");add("holidayPolicy","select","skip","weekday","weekend","custom");
+    add("holidayEntity","entity","binary_sensor");
+    if (r.holidayEntity) {
+      add("holidayInvert","checkbox");add("holidayPolicy","select","skip","weekday","weekend","custom");
       if (r.holidayPolicy==="custom") {add("holidayOpenTime","time");add("holidayCloseTime","time");add("holidayShade","checkbox");}
     }
     }
     if(this.view !== "schedule") {
-    section("shading");
     add("shade","checkbox");
+    const overrides=r.appearance||={};
+    const display={show_buttons:true,...this.displayConfig,...overrides};
+    field(this.hass,group,display,"show_buttons",["checkbox"],(key,value)=>{overrides[key]=value;});
+    appearanceFields(this.hass,group,display,(key,value)=>{
+      overrides[key]=value;
+      this.dispatchEvent(new CustomEvent("appearance-preview",{detail:{...overrides}}));
+    });
+    section("shading");
     if (r.shade) {
-      add("shadeMode","select","independent","azimuth","legacy");
-      if(r.shadeMode==="independent"){
+      add("shadeMode","select","combined","legacy");
+      if(r.shadeMode==="combined"){
         for(const axis of ["az","el"]){add(axis+"Entity","entity","sensor","sun");if(r[axis+"Entity"])rangePair(group,r,"",axis,t);}
-        add("tempEntity","entity","sensor","weather");if(r.tempEntity)rangePair(group,r,"","temp",t);
+        add("tempEntity","entity","sensor","weather");if(r.tempEntity)add("tempLimit","number",-80,80,.1);
       }else{
       add("tempEntity","entity","sensor","weather"); add("tempLimit","number",-80,80,0.1);
-      if (r.shadeMode === "azimuth") {
-        ranges("");
-      } else {
+      {
         add("luxEntity","entity","sensor"); add("luxLimit","number",0,1000000,1);
         add("altitude","number",-12,90,0.1);
       }
@@ -211,7 +223,8 @@ class ShutterRules extends HTMLElement {
     }
     }
     const submit = document.createElement("button"); submit.className = "apply";
-    submit.title=t("apply");submit.textContent = t("apply"); group.append(submit);
+    submit.title=t("apply");submit.textContent = t("apply"); submit.disabled=!this.canSave;group.append(submit);
+    if(this.notice)form.querySelector("output").textContent=this.notice;
     form.onsubmit = e => {e.preventDefault(); this.save(form);};
   }
 }

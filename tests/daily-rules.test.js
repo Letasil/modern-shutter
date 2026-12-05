@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
-import {compile,dayTimes} from "../src/automation.js";
-import {normalizeRules} from "../src/model.js";
+import {compile,dayTimes} from "../src/daily-automation.js";
+import {normalizeRules} from "../src/daily-model.js";
 const build=rules=>compile("cover.test",rules,k=>k);
 test("three optional sources combine as AND, ignoring unavailable sources",()=>{
   for(let mask=0;mask<8;mask++){
@@ -44,12 +44,13 @@ test("a configured holiday sensor activates the rule, supporting off as holiday"
 });
 test("all nine local catalogs and isolated custom elements",()=>{
   const catalogs=["de","en","ar","tr","es","fr","pl","nl","ru"].map(lang=>JSON.parse(readFileSync(new URL("../translations/"+lang+".json",import.meta.url))));
-  for(const c of catalogs){assert.deepEqual(Object.keys(c).sort(),Object.keys(catalogs[0]).sort());assert.ok(c.combined && c.saveTile && c.burgundy);}
-  const elements=new Map([["modern-shutter",class {}]]),window={};
-  const source=readFileSync(new URL("../dist/modern-shutter-lab.js",import.meta.url),"utf8");
+  for(const c of catalogs){assert.deepEqual(Object.keys(c).sort(),Object.keys(catalogs[0]).sort());assert.ok(c.combined && c.guardSave && c.burgundy);}
+  const elements=new Map(),window={};
+  const source=readFileSync(new URL("../dist/modern-shutter.js",import.meta.url),"utf8");
   const ctx=vm.createContext({customElements:{get:k=>elements.get(k),define:(k,v)=>{assert.ok(!elements.has(k));elements.set(k,v)}},window,HTMLElement:class{},navigator:{language:"de"}});
   vm.runInContext(source,ctx);vm.runInContext(source,ctx);
-  assert.equal(elements.size,4);assert.equal(window.customCards[0].type,"modern-shutter-lab");
+  assert.equal(elements.size,3);assert.equal(window.customCards.length,1);assert.equal(window.customCards[0].type,"modern-shutter");
+  assert.doesNotMatch(source,/modern[-_]shutter[-_]lab|Modern Shutter Lab/i);
 });
 test("range thumbs stop at their neighbour and update the blue track endpoints",()=>{
   class Element{
@@ -72,7 +73,7 @@ test("day tooltips and translated selections are present in every language",()=>
   for(const lang of ["de","en","ar","tr","es","fr","pl","nl","ru"]){
     const c=JSON.parse(readFileSync(new URL("../translations/"+lang+".json",import.meta.url)));
     for(let i=0;i<7;i++)assert.ok(c["weekdayLong"+i]);
-    for(const key of ["show_buttons","windowStart","windowEnd","previous","holidayInvert","combined","inherit","installLab"])assert.ok(c[key]);
+    for(const key of ["show_buttons","windowStart","windowEnd","previous","holidayInvert","combined","inherit","guardSave"])assert.ok(c[key]);
   }
 });
 test("weekday modes stay independent and can inherit from the preceding day",()=>{
@@ -81,13 +82,13 @@ test("weekday modes stay independent and can inherit from the preceding day",()=
   assert.equal(plan.triggers.find(t=>t.id==="close_2").at,"22:00:00");assert.equal(plan.choices.close_3,undefined);
 });
 test("four independently switchable favourite positions",async()=>{
-  const {presetSlots}=await import("../src/model.js");
+  const {presetSlots}=await import("../src/daily-model.js");
   assert.deepEqual(presetSlots({}).map(s=>s.position),[0,10,50,100]);
   const slots=presetSlots({presets:[{position:12,label:"A"},{position:88,enabled:false}]});
   assert.deepEqual(slots.filter(s=>s.enabled).map(s=>s.position),[12]);assert.equal(slots[1].position,88);
 });
 test("clock and settings share the card header with the cover icon",()=>{
-  const js=readFileSync(new URL("../dist/modern-shutter-lab.js",import.meta.url),"utf8");
+  const js=readFileSync(new URL("../dist/modern-shutter.js",import.meta.url),"utf8");
   const header=js.match(/<main><header>([\s\S]*?)<\/header>/)[1];
   assert.ok(header.includes('class="icon-reading"'));assert.ok(header.includes('class="menu-tools"'));
   assert.ok(header.includes('clock-outline') && header.includes('cog-outline'));

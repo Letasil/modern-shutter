@@ -18,7 +18,7 @@ fieldset{border:0;padding:0;margin:0;min-width:0}h4{margin:18px 0 8px;font-size:
 
 @media(prefers-reduced-motion:reduce){.blind{transition:none}}
 
-[hidden]{display:none!important}header h2{flex:1}.tool{display:grid;place-items:center;min-height:38px;min-width:38px;padding:5px;border-radius:50%;--mdc-icon-size:19px}
+[hidden]{display:none!important}header h2{flex:1}.tool{display:grid;place-items:center;min-height:38px;min-width:38px;padding:5px;border-radius:8px;--mdc-icon-size:19px}
 .shutter[data-unknown] .slats{visibility:hidden}.controls{direction:ltr}.menu-tools{display:flex;gap:3px;align-self:end;margin-inline-start:3px}.controls .menu-tools .tool{width:36px;height:40px;min-width:0;min-height:0;flex:none;padding:0;border-radius:12px;--mdc-icon-size:18px}.controls>[data-svc]{padding-inline:3px}.controls{justify-content:flex-end}
 ha-card{container-type:inline-size;isolation:isolate}main{position:relative}
 .backdrop-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.34;pointer-events:none}
@@ -57,7 +57,7 @@ button{transition:background .18s,box-shadow .18s,transform .12s}button:enabled:
 .shutter[data-type^=curtain]{cursor:ew-resize}.shutter[data-type^=curtain] .slats{inset:0 auto 0 0;height:100%;width:calc(100% - var(--opening));min-height:0;border:0;background:repeating-linear-gradient(90deg,transparent 0 5px,#0003 10px,transparent 16px),var(--fabric_color,var(--slats_color,#adb4c1))}
 .shutter[data-type=curtain_right] .slats{left:auto;right:0}.shutter[data-type=curtain] .slats{width:100%;clip-path:polygon(0 0,calc(50% - var(--opening)/2) 0,calc(50% - var(--opening)/2) 100%,calc(50% + var(--opening)/2) 100%,calc(50% + var(--opening)/2) 0,100% 0,100% 100%,0 100%)}
 .extras,.group-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.extras:has(:not([hidden])){margin-bottom:10px}.tilt{width:100%}.members{display:grid;gap:10px}.members.compact{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}.collection h2:empty,.group-actions:empty{display:none}.collection h2,.group-actions{margin-bottom:8px}
-@container(min-width:300px){main:is([data-side=left],[data-side=right]){display:grid;grid-template-columns:auto 1fr;gap:8px}main:is([data-side=left],[data-side=right])>:not(.controls,.stage){grid-column:1/-1}main:is([data-side=left],[data-side=right]) .controls{display:contents}main:is([data-side=left],[data-side=right]) .stage{grid-row:2/5;grid-column:2}main[data-side=right]{grid-template-columns:1fr auto}main[data-side=right] .stage{grid-column:1}main:is([data-side=left],[data-side=right]) [data-svc]{grid-column:1;align-self:center}main[data-side=right] [data-svc]{grid-column:2}main:is([data-side=left],[data-side=right]) [data-svc]:nth-child(1){grid-row:2}main:is([data-side=left],[data-side=right]) [data-svc]:nth-child(2){grid-row:3}main:is([data-side=left],[data-side=right]) [data-svc]:nth-child(3){grid-row:4}main:is([data-side=left],[data-side=right]) .menu-tools{grid-column:1/-1;justify-self:end}}
+
 @media(prefers-reduced-motion:no-preference){.shutter.moving .roller-head{box-shadow:0 2px 6px var(--accent)}}
 
 .pane[data-scene=sunny],.pane[data-scene=desert]{background:radial-gradient(circle at 73% 24%,#fff5b4 0 5%,transparent 14%),linear-gradient(165deg,#679bd0,#c2e6ee 66%,#d5bb94)}
@@ -70,19 +70,82 @@ button{transition:background .18s,box-shadow .18s,transform .12s}button:enabled:
 .pane[data-scene=sea],.pane[data-scene=lake],.pane[data-scene=waterfall]{background:linear-gradient(170deg,#a5c9d4,#8cc2c5 54%,#538994 60%,#3f6b83)}
 
 .pane{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}.pane .backdrop-image{opacity:1}.shutter[data-grid=true]:before{z-index:1}.slats{z-index:2}
-@media(prefers-reduced-motion:no-preference){
- .pane:where([data-effect]:not([data-effect=""]))::after{content:"";position:absolute;inset:-48px;pointer-events:none;background:radial-gradient(ellipse at 30% 20%,#fff5,transparent 58%);animation:pane-glow 7s ease-in-out infinite alternate}
- .pane[data-effect=rainy]::after,.pane[data-effect=waterfall]::after{background:linear-gradient(102deg,transparent 46%,#d4ebffb0 48%,transparent 53%) 0 0/19px 36px;mask-image:repeating-linear-gradient(0deg,#000 0 9px,transparent 17px 36px);animation:pane-rain .65s linear infinite}
- .pane[data-effect=snowy]::after{background:radial-gradient(circle at 30% 20%,#fff 1px,transparent 2.4px) 0 0/37px 43px,radial-gradient(circle at 70% 65%,#fffc 1px,transparent 2px) 0 0/37px 43px;animation:pane-snow 3s linear infinite}
- .pane[data-effect=night]::after{background:radial-gradient(circle at 28% 22%,white .7px,transparent 1.8px) 0 0/67px 51px,radial-gradient(circle at 76% 57%,#d6ecff 1px,transparent 2px) 0 0/83px 69px;animation:pane-glow 2.3s ease-in-out infinite alternate}
- .pane:is([data-effect=lake],[data-effect=sea])::after{background:repeating-linear-gradient(177deg,transparent 0 8px,#ecfaff55 9px,transparent 11px);mask-image:linear-gradient(transparent 55%,black);animation:pane-ripples 4s ease-in-out infinite alternate}
- .pane:is([data-effect=cloudy],[data-effect=sky],[data-effect=mountains])::after{background:radial-gradient(ellipse at 36% 35%,#fff6,transparent 50%);animation:pane-clouds 12s ease-in-out infinite alternate}
+/* Only transparent atmospheric layers move; the photograph and frame stay fixed. */
+.pane:is([data-effect=rainy],[data-effect=snowy],[data-effect=night],[data-effect=cloudy],[data-effect=sky],[data-effect=fog],[data-effect=hail],[data-effect=sleet])::after,
+.pane:is([data-effect=snowy],[data-effect=sleet],[data-effect=night])::before{
+ content:"";position:absolute;inset:-90px;pointer-events:none;z-index:1
 }
+.pane:is([data-effect=rainy],[data-effect=sleet])::after{
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='73' height='67' viewBox='0 0 73 67'%3E%3Cpath d='M8 5l-2 8m28 11-2 9m25 15-3 12' stroke='%23deefff' stroke-opacity='.67' stroke-linecap='round'/%3E%3Cpath d='M15 42l-1 5m31-44-2 7m22 13-1 5' stroke='%23fff' stroke-opacity='.34'/%3E%3C/svg%3E") repeat;
+ animation:pane-rain .65s linear infinite
+}
+.pane[data-weather=pouring]::after{background-size:49px 67px;animation-duration:.42s}
+.pane:is([data-effect=snowy],[data-effect=sleet],[data-effect=hail])::after,
+.pane:is([data-effect=snowy],[data-effect=sleet])::before{
+ --flakes:radial-gradient(circle at 8% 12%,#fff 1px,transparent 2.2px),radial-gradient(circle at 71% 67%,#ffffffe0 1.6px,transparent 2.5px),radial-gradient(circle at 41% 42%,#fff9 .7px,transparent 1.4px)
+}
+.pane:is([data-effect=snowy],[data-effect=hail])::after{background-image:var(--flakes); background-size:61px 77px;animation:pane-snow 2.6s linear infinite}
+.pane:is([data-effect=snowy],[data-effect=sleet])::before{background-image:var(--flakes);background-size:88px 83px;opacity:.62;animation:pane-flurries 4.1s linear infinite}
+.pane[data-effect=hail]::after{animation-duration:.55s}
+.pane[data-effect=night]::after,.pane[data-effect=night]::before{
+ background:radial-gradient(circle at 25% 35%,#fff 1px,transparent 2px) 0 0/67px 71px;
+ animation:pane-glow 2.8s ease-in-out infinite alternate
+}
+.pane[data-effect=night]::before{background-position:27px 19px;background-size:89px 81px;animation-duration:1.9s;animation-delay:-.8s}
+.pane:is([data-effect=cloudy],[data-effect=sky],[data-effect=fog])::after{
+ inset:0 -240px 0 0;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='125' viewBox='0 0 240 125'%3E%3Cdefs%3E%3Cfilter id='c' x='-25%25' y='-45%25' width='150%25' height='190%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.034 .059' numOctaves='3' seed='7' result='noise'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='noise' scale='27'/%3E%3CfeGaussianBlur stdDeviation='2.4'/%3E%3C/filter%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23fff' stop-opacity='.88'/%3E%3Cstop offset='1' stop-color='%23aab6c7' stop-opacity='.48'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='url(%23g)' filter='url(%23c)'%3E%3Cpath d='M17 49q8-11 20-9 4-16 20-14 8-20 27-9 11 5 10 14 16-2 23 10 13-2 23 9-48 12-123-1Z'/%3E%3Cpath opacity='.7' d='M147 83q7-9 18-9 7-14 22-10 10-10 21 3 12 0 18 13-33 10-79 3Z'/%3E%3C/g%3E%3C/svg%3E");
+ background-repeat:repeat-x;background-size:240px 85%;background-position:left 20%;
+ animation:pane-clouds 34s linear infinite
+}
+.pane[data-weather=partlycloudy]::after{opacity:.68}
+.pane:is([data-weather=windy],[data-weather=windy-variant])::after{animation-duration:17s}
+.pane[data-effect=fog]::after{filter:blur(8px);background-size:240px 135%;opacity:.8}
+.pane[data-weather=fog]{background:linear-gradient(#c0c6cb,#a4adb3)}
+.pane[data-weather=fog] img{opacity:.28}
+.pane:is([data-weather=lightning],[data-weather=lightning-rainy],[data-weather=pouring]) img{filter:brightness(.72)}
+.pane[data-motion=off]::before,.pane[data-motion=off]::after{animation-play-state:paused}
 @keyframes pane-glow{from{opacity:.13}to{opacity:.9}}
-@keyframes pane-rain{to{transform:translate(-19px,36px)}}
-@keyframes pane-snow{to{transform:translate(0,43px)}}
-@keyframes pane-ripples{to{transform:translateY(7px);opacity:.28}}
-@keyframes pane-clouds{to{transform:translateX(32px);opacity:.35}}
+@keyframes pane-rain{to{transform:translateY(67px)}}
+@keyframes pane-snow{50%{transform:translate(5px,38.5px)}to{transform:translate(0,77px)}}
+@keyframes pane-flurries{50%{transform:translate(-8px,41.5px)}to{transform:translate(0,83px)}}
+@keyframes pane-clouds{to{transform:translateX(-240px)}}
 
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+
+.pane{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}.pane .backdrop-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:1;transform:none}.shutter[data-grid=true]:before{z-index:1}.slats{z-index:2}
+
+button,.controls button,.controls .menu-tools .tool,dialog .tool,.days button,button.apply,summary{
+ border-radius:12px;min-height:38px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);
+ border-top-color:#ffffff69;background:linear-gradient(155deg,#ffffff32,transparent 58%),color-mix(in srgb,var(--card-background-color,#39414b) 63%,transparent);
+ box-shadow:inset 0 1px 0 #ffffff46,inset 0 -1px 0 #0002,0 3px 8px #0002;backdrop-filter:blur(10px) saturate(135%)}
+.days button[aria-pressed=true],button.apply,summary:hover,details[open]>summary{color:var(--msc-active,#ff813e);background:linear-gradient(150deg,#ffffff24,transparent),color-mix(in srgb,var(--msc-active,#ff813e) 10%,var(--card-background-color,#30363d))}
+.range-track:before{background:linear-gradient(to right,var(--line) 0 var(--lo),#248be8 var(--lo) var(--hi),var(--line) var(--hi) 100%)}
+.menu-tools{margin-inline-start:auto}.controls:has([data-svc][hidden]) .menu-tools{justify-content:flex-end}
+
+.days.day-tabs button[aria-pressed]{color:inherit;background:linear-gradient(155deg,#ffffff32,transparent 58%),var(--wash)}
+.days.day-tabs button.scheduled{color:var(--msc-active,#ff813e);background:linear-gradient(155deg,#ffffff32,transparent 58%),color-mix(in srgb,var(--msc-active,#ff813e) 12%,transparent)}
+.days.day-tabs button[aria-pressed=true]{outline:1px solid currentColor;outline-offset:-3px}
+.stage.with-favorites{grid-template-columns:clamp(34px,11cqw,46px) minmax(0,272px);justify-content:center;align-items:center;gap:clamp(8px,3cqw,20px)}
+.stage.with-favorites[data-rail=right]{grid-template-columns:minmax(0,272px) clamp(34px,11cqw,46px)}.stage[data-rail=right] .travel-rail{grid-column:2;grid-row:1}.stage[data-rail=right] .shutter{grid-column:1;grid-row:1}
+.stage.with-favorites .shutter{width:100%}.travel-rail{display:grid;gap:6px;justify-self:stretch}.travel-rail button{display:grid;place-items:center;width:100%;height:42px;padding:0;color:var(--accent)}
+.travel-rail button:disabled{color:var(--secondary-text-color);filter:grayscale(1)}
+.extras>[data-preset]{flex:1 1 0;min-width:0;padding:4px;overflow-wrap:anywhere}.extras>[aria-pressed=true]{background:var(--accent);color:var(--text-primary-color,#fff)}
+.extras .tilt{flex-basis:100%}
+
+main>header{align-items:flex-start;flex-wrap:wrap;column-gap:8px}
+main>header>.icon-reading{flex:none}main>header>h2{min-width:0;flex:1 1 4ch;align-self:center}
+main>header>.menu-tools{display:flex;flex:0 0 auto;align-self:flex-start;gap:4px;padding:0;margin-inline-start:auto}
+main>header>.menu-tools>.tool{border-radius:8px;min-width:0;display:grid;place-items:center;min-height:32px;width:32px;height:32px;padding:0;color:var(--accent)}
+main>header>.window-status:not([hidden]){order:1;flex-basis:100%}
+.controls:has(>[data-svc][hidden]):not(:has(>[data-svc]:not([hidden]))),.controls:empty{display:none}
+@container(max-width:220px){main>header{column-gap:3px}main>header>.menu-tools{gap:2px}main>header>.menu-tools>.tool{width:26px;height:28px;min-height:28px}main>header>h2{flex-basis:0}}
+:host(:is([preview],[data-example])){inline-size:100%;max-inline-size:340px;min-inline-size:0;margin-inline:auto;box-sizing:border-box}
+:host(:is([preview],[data-example])) main{padding:clamp(8px,3cqw,14px)}
+:host(:is([preview],[data-example])) .stage{padding:14px 0 8px}
+:host(:is([preview],[data-example])) .shutter{inline-size:min(90%,178px)}
+:host(:is([preview],[data-example])) .stage.with-favorites{grid-template-columns:32px minmax(0,178px);gap:8px}
+:host(:is([preview],[data-example])) .stage.with-favorites[data-rail=right]{grid-template-columns:minmax(0,178px) 32px}
+:host(:is([preview],[data-example])) .stage.with-favorites .shutter{inline-size:100%}
+:host(:is([preview],[data-example])) .travel-rail button{height:32px;min-height:32px}
 `;
