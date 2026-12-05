@@ -92,6 +92,9 @@ async function saveNative(panel,plan){
     sensor=display.window_sensor;
     if(typeof sensor!=="string" || !/^binary_sensor\.[a-z0-9_]+$/.test(sensor))throw Error(t("invalid")+" · "+t("window_sensor"));
   }else if(display.block_close_if_open===false){sensor=null;}
+  if(sensor && !rules.enabled && !rules.shade && config.actions.every(step=>step.stop!==undefined || step.alias==="msc_window_guard")){
+    config.initial_state=true;
+  }
   protectNative(config,cover,sensor);
   await hass.callApi("POST","config/automation/config/"+automationId(cover),config);
   panel.original=await readNative(hass,cover,t);

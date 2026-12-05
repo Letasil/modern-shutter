@@ -97,6 +97,16 @@ async def exercise():
         # The return target of 88 would lower a shutter reporting 95 percent open.
         await sensor("daily_temperature", 20)
         assert calls["guard"] == [42,"stop_cover"], calls
+        for contact in ("on","unknown","unavailable","off"):
+            hass.states.async_set("binary_sensor.guard", contact)
+            hass.states.async_set("cover.guard","open",{"current_position":60,"supported_features":15})
+            await hass.async_block_till_done()
+            before = len(calls["guard"])
+            for service in ("close_cover","open_cover"):
+                hass.bus.async_fire("guard_test_"+service)
+                await hass.async_block_till_done()
+            expected = ["close_cover","open_cover"] if contact == "off" else ["open_cover"]
+            assert calls["guard"][before:] == expected, (contact,calls)
         await sensor("band", 15)
         await sensor("azimuth", 100)
         await sensor("band", 25)
