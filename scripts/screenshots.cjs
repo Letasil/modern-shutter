@@ -75,6 +75,22 @@ const fs = require("node:fs");
   await labPage.waitForFunction(()=>document.querySelector("modern-shutter")?.shadowRoot.querySelector('.pane[data-effect="rainy"]'));
   const demo=await labPage.$("modern-shutter");
   await demo.screenshot({path:folder+"/lab.png"});
+  const frames=fs.mkdtempSync(require("node:path").join(require("node:os").tmpdir(),"msc-rain-"));
+  await labPage.evaluate(()=>{
+    const root=document.querySelector("modern-shutter").shadowRoot;
+    for(const animation of root.getAnimations({subtree:true}))animation.pause();
+  });
+  for(let i=0;i<13;i++){
+    await labPage.evaluate(ms=>{
+      const root=document.querySelector("modern-shutter").shadowRoot;
+      for(const animation of root.getAnimations({subtree:true}))animation.currentTime=ms;
+    },i*50);
+    await demo.screenshot({path:frames+"/"+String(i).padStart(2,"0")+".png"});
+  }
+  require("node:child_process").execFileSync("python3",["-c",
+    'from PIL import Image; import glob,sys; frames=[Image.open(p).convert("RGB") for p in sorted(glob.glob(sys.argv[1]+"/*.png"))]; frames[0].save(sys.argv[2],save_all=True,append_images=frames[1:],duration=50,loop=0); assert Image.open(sys.argv[2]).n_frames==13',
+    frames,folder+"/weather-preview.png"]);
+  fs.rmSync(frames,{recursive:true});
   const data=fs.readFileSync(preview);
   if(data.length>=1000000||data.readUInt32BE(16)!==1280||data.readUInt32BE(20)!==640)throw Error("Preview dimensions or size");
  } finally {await browser.close()}

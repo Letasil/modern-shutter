@@ -2,7 +2,7 @@
 
 ## Modern Shutter 2.3.2
 
-Rollofarbe, Fenstermotiv und eigene Bild-URL lassen sich im Zahnrad-Menü auswählen. Die Auswahl erscheint in der Karte und wird mit „Regeln in Home Assistant speichern“ übernommen. Die Kartenvorschau passt sich dem verfügbaren Platz an und ist maximal 340 Pixel breit.
+Rollofarbe, Fenstermotiv und eigene Bild-URL lassen sich im Zahnrad-Menü auswählen. Die Auswahl erscheint in der Karte und wird mit „Regeln in Home Assistant speichern“ übernommen. Die Kartenvorschau passt sich dem verfügbaren Platz an und ist maximal 340 Pixel breit. Bei aktivierter Hintergrundanimation bewegen sich auch die Fotos im festen Fensterausschnitt. Regen fällt, Schnee rieselt und zwei getrennte Sterngruppen funkeln.
 
 Der konfigurierte Fensterkontakt schützt jetzt auch Zeitpläne, Beschattung und Endfahrten. Bei aktiviertem Schutz gibt nur ein ausdrücklich geschlossener Kontakt Abwärtsfahrten frei. Für Positionsbefehle wird die aktuelle HA-Behangposition geprüft. Bei unbekannter Höhe bleiben Öffnen, Stopp und das Ziel 100 % verfügbar. Meldet der Antrieb eine laufende Schließfahrt und unterstützt Stopp, kann die aktive Serverregel beim Öffnen des Kontakts einen Stoppbefehl senden.
 
@@ -19,7 +19,7 @@ Bestehende Dashboard-Karten übernehmen das Layout beim Aktualisieren der HACS-R
 
 Die Standalone-Vorschau der regulären Karte lädt den veröffentlichten JavaScript-Code mit simulierten Entitäten. Die Browserprüfung vergleicht die Darstellung beider Kartentypen.
 
-<img src="docs/screenshots/lab.png" alt="Reguläre HACS-Karte mit animiertem Regen" width="340">
+<img src="docs/screenshots/weather-preview.png" alt="Reguläre HACS-Karte mit animiertem Regen" width="340">
 
 [![Home Assistant ab 2025.1](https://img.shields.io/badge/Home%20Assistant-2025.1%2B-18BCF2)](https://www.home-assistant.io/) [![GitHub Releases](https://img.shields.io/badge/GitHub-Releases-355E50)](https://github.com/Letasil/modern-shutter/releases)
 

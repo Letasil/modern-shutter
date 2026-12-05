@@ -71,6 +71,8 @@ button{transition:background .18s,box-shadow .18s,transform .12s}button:enabled:
 
 .pane{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}.pane .backdrop-image{opacity:1}.shutter[data-grid=true]:before{z-index:1}.slats{z-index:2}
 @media(prefers-reduced-motion:no-preference){
+ .pane .backdrop-image.animated{animation:scene-photo-motion 12s ease-in-out infinite alternate}
+ .pane[data-effect=night]::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 54% 37%,#fff 0 1px,#c7e4ff88 2px,transparent 3px) 0 0/63px 89px;animation:pane-glow 1.7s ease-in-out -.8s infinite alternate}
  .pane:where([data-effect]:not([data-effect=""]))::after{content:"";position:absolute;inset:-48px;pointer-events:none;background:radial-gradient(ellipse at 30% 20%,#fff5,transparent 58%);animation:pane-glow 7s ease-in-out infinite alternate}
  .pane[data-effect=rainy]::after,.pane[data-effect=waterfall]::after{background:linear-gradient(102deg,transparent 46%,#d4ebffb0 48%,transparent 53%) 0 0/19px 36px;mask-image:repeating-linear-gradient(0deg,#000 0 9px,transparent 17px 36px);animation:pane-rain .65s linear infinite}
  .pane[data-effect=snowy]::after{background:radial-gradient(circle at 30% 20%,#fff 1px,transparent 2.4px) 0 0/37px 43px,radial-gradient(circle at 70% 65%,#fffc 1px,transparent 2px) 0 0/37px 43px;animation:pane-snow 3s linear infinite}
@@ -78,6 +80,7 @@ button{transition:background .18s,box-shadow .18s,transform .12s}button:enabled:
  .pane:is([data-effect=lake],[data-effect=sea])::after{background:repeating-linear-gradient(177deg,transparent 0 8px,#ecfaff55 9px,transparent 11px);mask-image:linear-gradient(transparent 55%,black);animation:pane-ripples 4s ease-in-out infinite alternate}
  .pane:is([data-effect=cloudy],[data-effect=sky],[data-effect=mountains])::after{background:radial-gradient(ellipse at 36% 35%,#fff6,transparent 50%);animation:pane-clouds 12s ease-in-out infinite alternate}
 }
+@keyframes scene-photo-motion{from{transform:scale(1.09) translateX(-1.7%)}to{transform:scale(1.14) translateX(1.7%)}}
 @keyframes pane-glow{from{opacity:.13}to{opacity:.9}}
 @keyframes pane-rain{to{transform:translate(-19px,36px)}}
 @keyframes pane-snow{to{transform:translate(0,43px)}}

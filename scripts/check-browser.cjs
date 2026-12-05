@@ -251,6 +251,31 @@ const puppeteer = require("puppeteer-core");
       }
       holder.remove();
     });
+    await page.emulateMediaFeatures([{name:"prefers-reduced-motion",value:"no-preference"}]);
+    for(const scene of ["rainy","snowy","night","customImage"]){
+      const pane=await page.evaluateHandle(async scene=>{
+        let c=document.querySelector("#motion-fixture");
+        if(!c){c=document.createElement("modern-shutter");c.id="motion-fixture";document.body.replaceChildren(c);}
+        c.style.cssText="display:block;width:320px";
+        c.setConfig({entity:"cover.scene",window_background:scene,backgroundImage:"https://ha.example/local/window-test.svg"});
+        c.hass={language:"de",states:{"cover.scene":{state:"open",attributes:{current_position:100,supported_features:15}}}};
+        const pane=c.shadowRoot.querySelector(".pane");
+        if(scene==="customImage")await pane.querySelector("img").decode();
+        return pane;
+      },scene);
+      const read=()=>page.evaluate(p=>{
+        const overlay=getComputedStyle(p,"::after"),photo=getComputedStyle(p.querySelector("img")),rect=p.getBoundingClientRect();
+        return [overlay.transform,overlay.opacity,photo.transform,rect.x,rect.y,rect.width,rect.height];
+      },pane);
+      const a=await read(),before=await pane.asElement().screenshot();
+      await new Promise(resolve=>setTimeout(resolve,240));
+      const b=await read(),after=await pane.asElement().screenshot();
+      assert.deepEqual(a.slice(3),b.slice(3));
+      if(scene==="customImage")assert.notEqual(a[2],b[2]);
+      else assert.notDeepEqual(a.slice(0,2),b.slice(0,2));
+      assert.ok(!Buffer.from(before).equals(Buffer.from(after)),"Identical frames for "+scene);
+      await pane.dispose();
+    }
     console.log("Mobile card, cover commands, shading form, save and editor reload passed");
   } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

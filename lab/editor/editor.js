@@ -27,7 +27,7 @@ class ModernShutterEditor extends HTMLElement {
     summary.title=summary.textContent=t("settings");options.append(summary);box.append(options);
     const appearance={cover_type:["select","auto","shutter","curtain","curtain_left","curtain_right","roller","venetian"],
       show_buttons:["checkbox"],labels:["checkbox"],show_window_grid:["checkbox"],show_percentage:["checkbox"],invert_position:["checkbox"],
-      animate_background:["checkbox"],window_sensor:["entity","binary_sensor"],
+      window_sensor:["entity","binary_sensor"],
       block_close_if_open:["checkbox"],compact:["checkbox"],show_group_controls:["checkbox"]};
     const values={cover_type:"auto",show_buttons:true,labels:true,show_percentage:true,animate_background:true,show_group_controls:true,buttons_position:"auto",window_background:"off",...c};
     for(const [key,spec] of Object.entries(appearance))field(h,options,values,key,spec,update);

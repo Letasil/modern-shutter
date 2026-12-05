@@ -96,6 +96,7 @@ function appearanceFields(hass,parent,config,update){
   field(hass,sourceBox,config,"weather_entity",["entity","weather"],update);
   imageBox.hidden=selected!=="customImage";parent.append(imageBox);
   field(hass,imageBox,config,"backgroundImage",["text"],update);
+  field(hass,parent,{animate_background:config.animate_background!==false},"animate_background",["checkbox"],update);
   const slots=presetSlots(config);
   const visible=config.show_presets??true;
   const list=document.createElement("div");
