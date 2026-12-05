@@ -1,23 +1,13 @@
 # Modern Shutter
 
-## Modern Shutter 2.3.2
+## Modern Shutter 3.0.0
 
-Rollofarbe, Fenstermotiv und eigene Bild-URL lassen sich im Zahnrad-Menü auswählen. Die Auswahl erscheint in der Karte und wird mit „Regeln in Home Assistant speichern“ übernommen. Die Kartenvorschau passt sich dem verfügbaren Platz an und ist maximal 340 Pixel breit. Bei aktivierter Hintergrundanimation bewegen sich auch die Fotos im festen Fensterausschnitt. Regen fällt, Schnee rieselt und zwei getrennte Sterngruppen funkeln.
+Das Foto im Fenster steht still. Transparente Wolken ziehen im Himmel, Schneeflocken fallen in zwei Ebenen, Regentropfen fallen vor dem Motiv und Sterne funkeln bei klarer Nacht. Eigene Fotos und Landschaftsmotive ohne Wettereffekt bleiben ruhig. Bei ausgeschalteter Hintergrundanimation oder reduzierter Bewegung bleibt die Wetterszene statisch.
 
-Der konfigurierte Fensterkontakt schützt jetzt auch Zeitpläne, Beschattung und Endfahrten. Bei aktiviertem Schutz gibt nur ein ausdrücklich geschlossener Kontakt Abwärtsfahrten frei. Für Positionsbefehle wird die aktuelle HA-Behangposition geprüft. Bei unbekannter Höhe bleiben Öffnen, Stopp und das Ziel 100 % verfügbar. Meldet der Antrieb eine laufende Schließfahrt und unterstützt Stopp, kann die aktive Serverregel beim Öffnen des Kontakts einen Stoppbefehl senden.
+Im Modus **Wetter** bestimmt der aktuelle Zustand der ausgewählten HA-Wetterentität das Motiv. Schauer, Starkregen, Schnee, Schneeregen, Hagel, Nebel, bewölkter Himmel, Sonne und klare Nacht werden passend dargestellt.
 
-Im visuellen Karteneditor unter **Einstellungen** den **Fenstersensor** wählen und **Schließen bei offenem Fenster sperren** aktivieren. Nach dem Update die Karte als Administrator öffnen und die Regeln für jeden betroffenen Rollladen einmal in Home Assistant speichern. Danach wirkt die Prüfung für diese Regeln bei geschlossenem Dashboard. Bei der separaten Lab-Installation auch den Begleiter aus dem Release aktualisieren und Home Assistant neu starten.
+**Installation:** Das HACS-Modul registriert ausschließlich `custom:modern-shutter`. Das Release enthält das Kartenmodul und seine interaktive Vorschau. Bestehende reguläre Karten behalten ihre Konfiguration. Wer noch eine separate Lab-Kachel nutzt, richtet eine reguläre Karte für dieselbe Cover-Entität ein und überträgt die gewünschten Fahrregeln. Vor dem Aktivieren der neuen Fahrregeln die alten Lab-Fahrregeln deaktivieren. Eine manuell installierte Lab-Ressource und ihr Begleiter werden durch ein HACS-Update nicht deinstalliert.
 
-Andere Automationen, direkte HA-Dienstaufrufe und physische Schalter haben eigene Befehlswege. Die Karte kann einen Motor ohne Zustandsrückmeldung oder Stopp-Unterstützung nicht zuverlässig während der Fahrt anhalten.
-
-
-## Modern Shutter 2.3.1
-
-Die reguläre HACS-Karte `custom:modern-shutter` verwendet dieselbe Oberfläche wie die Simulation. Uhr und Zahnrad liegen oben rechts, bei sichtbaren Favoriten stehen die Fahrbuttons links und die vier Favoriten unter dem Fenster. Im Wettermodus folgt der Fensterausschnitt der aktuellen Wetterentität. Explizit deaktivierte Favoriten und Hintergründe bleiben deaktiviert.
-
-Bestehende Dashboard-Karten übernehmen das Layout beim Aktualisieren der HACS-Ressource und Neuladen des Dashboards. Der bisherige Kartentyp, die Cover-Entität und die ID der nativen HA-Automation bleiben erhalten. Die reguläre Karte speichert weiterhin über Home Assistant. Die separate Lab-Installation kann ihren Begleiter weiterverwenden.
-
-Die Standalone-Vorschau der regulären Karte lädt den veröffentlichten JavaScript-Code mit simulierten Entitäten. Die Browserprüfung vergleicht die Darstellung beider Kartentypen.
 
 <img src="docs/screenshots/weather-preview.png" alt="Reguläre HACS-Karte mit animiertem Regen" width="340">
 
@@ -217,7 +207,7 @@ Für eine tägliche Fahrt um 07:00 Uhr und eine Schließfahrt 30 Minuten nach So
 
 ## Entwicklung und Releases
 
-Keine Laufzeit- oder Build-Abhängigkeiten außer Node.js 22+ zum Bauen. `lab/src/`, `lab/editor/` und `lab/translations/` enthalten die gemeinsame Oberfläche, Einstellfelder und neun Kartenkataloge. `src/native-storage.js` verbindet die reguläre Karte mit den bestehenden HA-Automationen. Das Repository enthält außerdem die historischen Quellen und die übernommenen Originalkataloge von Modern Thermostat unter `translations/thermostat/` (MIT). Der Builder bündelt sie in ein einzelnes Modul. Schema 1 ist explizit versioniert. Neue Optionen erhalten Standardwerte, unbekannte Schema-Versionen werden vor dem Überschreiben abgewiesen.
+Keine Laufzeit- oder Build-Abhängigkeiten außer Node.js 22+ zum Bauen. `src/`, `editor/` und `translations/` enthalten die gemeinsame Oberfläche, Einstellfelder und neun Kartenkataloge. `src/native-storage.js` verbindet die reguläre Karte mit den bestehenden HA-Automationen. Das Repository enthält außerdem die historischen Quellen und die übernommenen Originalkataloge von Modern Thermostat unter `translations/thermostat/` (MIT). Der Builder bündelt sie in ein einzelnes Modul. Schema 1 ist explizit versioniert. Neue Optionen erhalten Standardwerte, unbekannte Schema-Versionen werden vor dem Überschreiben abgewiesen.
 
 ```sh
 npm run build

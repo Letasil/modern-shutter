@@ -130,9 +130,9 @@ const puppeteer = require("puppeteer-core");
         states["weather.home"]={entity_id:"weather.home",state:weather,attributes:{}};
         c.hass={language:"de",states};seen.add(image().src);
         if(image().parentElement.dataset.effect!==weather || !image().closest(".shutter"))throw Error("Weather effect placement");
-        if(getComputedStyle(image().parentElement,"::after").animationName!==({sunny:"pane-glow",rainy:"pane-rain",cloudy:"pane-clouds",snowy:"pane-snow"})[weather])throw Error("Missing scene animation");
+        if(getComputedStyle(image().parentElement,"::after").animationName!==({sunny:"none",rainy:"pane-rain",cloudy:"pane-clouds",snowy:"pane-snow"})[weather])throw Error("Missing scene animation");
       }
-      if(seen.size!==4 || !image().classList.contains("animated"))throw Error("Weather photo selection");
+      if(seen.size!==4 || image().parentElement.dataset.motion!=="on")throw Error("Weather photo selection");
       for(const rising of [true,false]){
         states["sun.sun"]={entity_id:"sun.sun",state:"above_horizon",attributes:{elevation:2,rising}};
         c.setConfig({entity:"cover.shade",window_background:"auto"});c.hass={language:"de",states};
@@ -191,17 +191,12 @@ const puppeteer = require("puppeteer-core");
     await page.evaluate(async()=>{
       const config={entity:"cover.parity",name:"Büro",weather_entity:"weather.home"};
       const h={language:"de",states:{"cover.parity":{state:"open",entity_id:config.entity,attributes:{current_position:65,supported_features:15}},"weather.home":{state:"rainy",attributes:{}}}};
-      const standard=document.createElement("modern-shutter"),lab=document.createElement("modern-shutter-lab");
-      for(const card of [standard,lab]){
-        card.style.cssText="display:block;width:395px";
-        card.setConfig(config);card.hass=h;document.body.append(card);
-      }
-      const signature=card=>{
-        const root=card.shadowRoot,frame=card.getBoundingClientRect();
-        return [...root.querySelectorAll("main>header,.menu-tools button,.shutter,.travel-rail button,.extras [data-preset]")].map(el=>{
-          const box=el.getBoundingClientRect();
-          return [el.className,el.textContent,el.title,box.left-frame.left,box.top-frame.top,box.width,box.height];
-        });
+      if(customElements.get("modern-shutter-lab") || window.customCards.some(card=>card.type.includes("lab")))throw Error("Lab registration");
+      const standard=document.createElement("modern-shutter");
+      standard.setConfig(config);standard.hass=h;document.body.append(standard);
+      if(standard.shadowRoot.querySelector(".pane").dataset.scene!=="rainy")throw Error("Live weather missing");
+      standard.remove();
+    });
       };
       if(JSON.stringify(signature(standard))!==JSON.stringify(signature(lab)))throw Error("Production geometry differs from simulation");
       if(standard.shadowRoot.querySelector(".pane").dataset.scene!=="rainy")throw Error("Live weather missing");
@@ -252,7 +247,7 @@ const puppeteer = require("puppeteer-core");
       holder.remove();
     });
     await page.emulateMediaFeatures([{name:"prefers-reduced-motion",value:"no-preference"}]);
-    for(const scene of ["rainy","snowy","night","customImage"]){
+    for(const scene of ["rainy","snowy","night","cloudy","customImage"]){
       const pane=await page.evaluateHandle(async scene=>{
         let c=document.querySelector("#motion-fixture");
         if(!c){c=document.createElement("modern-shutter");c.id="motion-fixture";document.body.replaceChildren(c);}
@@ -271,9 +266,10 @@ const puppeteer = require("puppeteer-core");
       await new Promise(resolve=>setTimeout(resolve,240));
       const b=await read(),after=await pane.asElement().screenshot();
       assert.deepEqual(a.slice(3),b.slice(3));
-      if(scene==="customImage")assert.notEqual(a[2],b[2]);
+      assert.equal(a[2],"none");assert.equal(b[2],"none");
+      if(scene==="customImage")assert.ok(Buffer.from(before).equals(Buffer.from(after)));
       else assert.notDeepEqual(a.slice(0,2),b.slice(0,2));
-      assert.ok(!Buffer.from(before).equals(Buffer.from(after)),"Identical frames for "+scene);
+      if(scene!=="customImage")assert.ok(!Buffer.from(before).equals(Buffer.from(after)),"Identical frames for "+scene);
       await pane.dispose();
     }
     console.log("Mobile card, cover commands, shading form, save and editor reload passed");

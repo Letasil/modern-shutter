@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {normalizeRules} from "../lab/src/model.js";
-import {compile,dayTimes} from "../lab/src/automation.js";
+import {normalizeRules} from "../src/daily-model.js";
+import {compile,dayTimes} from "../src/daily-automation.js";
 import {displayedRules,nativePolicy,readNative,ruleSignature,saveNative} from "../src/native-storage.js";
 
 const cover="cover.office",t=k=>k;

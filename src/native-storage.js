@@ -1,6 +1,6 @@
 // The regular HACS card owns the same per-cover automation as earlier releases.
 import {automationId,markerId,ensureShadeMarker} from "./native-helpers.js";
-import {dayTimes} from "../lab/src/automation.js";
+import {dayTimes} from "../src/daily-automation.js";
 export async function readNative(hass,cover,t){
   const path="config/automation/config/"+automationId(cover);
   let config;

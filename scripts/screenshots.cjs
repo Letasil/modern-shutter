@@ -68,20 +68,20 @@ const fs = require("node:fs");
   });
   const preview=folder+"/github-preview.png";
   await page.screenshot({path:preview});
-  const labPage=await browser.newPage();
-  await labPage.setViewport({width:490,height:600,deviceScaleFactor:1.5});
+  const previewPage=await browser.newPage();
+  await previewPage.setViewport({width:490,height:600,deviceScaleFactor:1.5});
   const fixture=fs.readFileSync("dist/vorschau.html","utf8");
-  await labPage.setContent(fixture,{waitUntil:"domcontentloaded"});
-  await labPage.waitForFunction(()=>document.querySelector("modern-shutter")?.shadowRoot.querySelector('.pane[data-effect="rainy"]'));
-  const demo=await labPage.$("modern-shutter");
-  await demo.screenshot({path:folder+"/lab.png"});
+  await previewPage.setContent(fixture,{waitUntil:"domcontentloaded"});
+  await previewPage.waitForFunction(()=>document.querySelector("modern-shutter")?.shadowRoot.querySelector('.pane[data-effect="rainy"]'));
+  const demo=await previewPage.$("modern-shutter");
+  await demo.screenshot({path:folder+"/card-preview.png"});
   const frames=fs.mkdtempSync(require("node:path").join(require("node:os").tmpdir(),"msc-rain-"));
-  await labPage.evaluate(()=>{
+  await previewPage.evaluate(()=>{
     const root=document.querySelector("modern-shutter").shadowRoot;
     for(const animation of root.getAnimations({subtree:true}))animation.pause();
   });
   for(let i=0;i<13;i++){
-    await labPage.evaluate(ms=>{
+    await previewPage.evaluate(ms=>{
       const root=document.querySelector("modern-shutter").shadowRoot;
       for(const animation of root.getAnimations({subtree:true}))animation.currentTime=ms;
     },i*50);

@@ -1,6 +1,6 @@
 {
   "name": "modern-shutter",
-  "version": "2.3.2",
+  "version": "3.0.0",
   "description": "Glass shutter controls and server-side schedules for Home Assistant.",
   "type": "module",
   "private": true,
@@ -10,7 +10,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test",
-    "version": "2.3.2",
+    "version": "3.0.0",
     "preversion": "npm test"
   }
 }

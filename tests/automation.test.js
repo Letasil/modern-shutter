@@ -63,8 +63,8 @@ test("distribution, manifest, translations and repeat registration",()=>{
   const ctx=vm.createContext({HTMLElement:class {},navigator:{language:"de"},window:{},
     customElements:{get:k=>registered.get(k),define:(k,v)=>{assert.ok(!registered.has(k));registered.set(k,v);}}});
   vm.runInContext(js,ctx);vm.runInContext(js,ctx);
-  assert.equal(registered.size,6);
-  assert.equal(ctx.window.customCards.length,2);
+  assert.equal(registered.size,3);
+  assert.equal(ctx.window.customCards.length,1);
   const en=JSON.parse(read("translations/en.json")),de=JSON.parse(read("translations/de.json"));
   assert.deepEqual(Object.keys(en).sort(),Object.keys(de).sort());
 });

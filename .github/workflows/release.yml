@@ -62,9 +62,8 @@ jobs:
           fi
           notes="docs/releases/$version.md"
           if [[ ! -f "$notes" ]]; then notes=CHANGELOG.md; fi
-          (cd lab && node scripts/preview.mjs && node scripts/preview.mjs --production)
-          python3 scripts/package-lab.py "$RUNNER_TEMP/Modern-Shutter-Lab.zip"
-          gh release create "$tag" dist/modern-shutter.js dist/vorschau.html "$RUNNER_TEMP/Modern-Shutter-Lab.zip" "${flags[@]}" --title "Modern Shutter $tag" --notes-file "$notes"
+          node scripts/preview.mjs
+          gh release create "$tag" dist/modern-shutter.js dist/vorschau.html "${flags[@]}" --title "Modern Shutter $tag" --notes-file "$notes"
           gh release download "$tag" --pattern modern-shutter.js --dir "$RUNNER_TEMP/release-check"
           cmp dist/modern-shutter.js "$RUNNER_TEMP/release-check/modern-shutter.js"
           gh release view "$tag" --json tagName,isDraft,url,assets
