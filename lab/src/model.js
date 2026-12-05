@@ -10,7 +10,7 @@ export const defaults = {
   openAngle: 5, closeAngle: 0, openOffset: 0, closeOffset: 0, openLux: 150, closeLux: 30
 };
 export function normalizeRules(saved = {}) {
-  const rules = {...defaults,...saved};
+  const rules = {...defaults,...structuredClone(saved)};
   rules.week = Array.from({length:7},(_,i)=>({...saved.week?.[i]}));
   rules.shadeMode = saved.shadeMode === "legacy" ? "legacy" : "combined";
   for(const key of ["presence","person","vacation","pause","pauseOn"])delete rules[key];

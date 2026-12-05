@@ -1,5 +1,16 @@
 # Changelog
 
+## Modern Shutter 2.3.2
+
+Rollofarbe, Fenstermotiv und eigene Bild-URL lassen sich im Zahnrad-Menü auswählen. Die Auswahl erscheint in der Karte und wird mit „Regeln in Home Assistant speichern“ übernommen. Die Kartenvorschau passt sich dem verfügbaren Platz an und ist maximal 340 Pixel breit. Bei aktivierter Hintergrundanimation bewegen sich auch die Fotos im festen Fensterausschnitt. Regen fällt, Schnee rieselt und zwei getrennte Sterngruppen funkeln.
+
+Der konfigurierte Fensterkontakt schützt jetzt auch Zeitpläne, Beschattung und Endfahrten. Bei aktiviertem Schutz gibt nur ein ausdrücklich geschlossener Kontakt Abwärtsfahrten frei. Für Positionsbefehle wird die aktuelle HA-Behangposition geprüft. Bei unbekannter Höhe bleiben Öffnen, Stopp und das Ziel 100 % verfügbar. Meldet der Antrieb eine laufende Schließfahrt und unterstützt Stopp, kann die aktive Serverregel beim Öffnen des Kontakts einen Stoppbefehl senden.
+
+Im visuellen Karteneditor unter **Einstellungen** den **Fenstersensor** wählen und **Schließen bei offenem Fenster sperren** aktivieren. Nach dem Update die Karte als Administrator öffnen und die Regeln für jeden betroffenen Rollladen einmal in Home Assistant speichern. Danach wirkt die Prüfung für diese Regeln bei geschlossenem Dashboard. Bei der separaten Lab-Installation auch den Begleiter aus dem Release aktualisieren und Home Assistant neu starten.
+
+Andere Automationen, direkte HA-Dienstaufrufe und physische Schalter haben eigene Befehlswege. Die Karte kann einen Motor ohne Zustandsrückmeldung oder Stopp-Unterstützung nicht zuverlässig während der Fahrt anhalten.
+
+
 ## Modern Shutter 2.3.1
 
 Die reguläre HACS-Karte `custom:modern-shutter` verwendet dieselbe Oberfläche wie die Simulation. Uhr und Zahnrad liegen oben rechts, bei sichtbaren Favoriten stehen die Fahrbuttons links und die vier Favoriten unter dem Fenster. Im Wettermodus folgt der Fensterausschnitt der aktuellen Wetterentität. Explizit deaktivierte Favoriten und Hintergründe bleiben deaktiviert.

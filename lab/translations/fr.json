@@ -221,5 +221,6 @@
   "lake": "Lac",
   "desert": "Désert",
   "waterfall": "Cascade",
-  "customImage": "Image personnalisée"
+  "customImage": "Image personnalisée",
+  "guardSave": "Pour confirmer la protection de fenêtre, enregistrez les règles dans Home Assistant en tant qu’administrateur."
 }

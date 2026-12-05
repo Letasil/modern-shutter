@@ -207,6 +207,75 @@ const puppeteer = require("puppeteer-core");
       if(standard.shadowRoot.querySelector(".pane").dataset.scene!=="rainy")throw Error("Live weather missing");
       for(const card of [standard,lab])card.remove();
     });
+    await page.setRequestInterception(true);
+    page.on("request",request=>{
+      if(request.url()==="https://ha.example/local/window-test.svg")
+        return request.respond({contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8"><rect width="12" height="8" fill="green"/></svg>'});
+      return request.continue();
+    });
+    await page.evaluate(async()=>{
+      const cover="cover.look";
+      let stored=null;
+      const hass={language:"de",user:{is_admin:true},states:{[cover]:{entity_id:cover,state:"open",attributes:{current_position:65,supported_features:15}}},
+        callApi:async(method,path,value)=>{
+          if(method==="POST")stored=structuredClone(value);
+          if(!stored)throw {status_code:404};
+          return structuredClone(stored);
+        }};
+      const until=async fn=>{for(let i=0;i<200;i++){if(fn())return;await new Promise(r=>setTimeout(r,10));}throw Error("Appearance timeout");};
+      const make=()=>{const c=document.createElement("modern-shutter");c.setConfig({entity:cover});document.body.append(c);c.hass=hass;return c;};
+      let c=make();
+      for(const [color,scene] of [["sage","night"],["burgundy","customImage"]]){
+        const root=c.shadowRoot;
+        root.querySelector('[data-menu="settings"]').click();
+        const panel=root.querySelector("modern-shutter-rule-form").shadowRoot;
+        await until(()=>panel.querySelector(".apply"));
+        const change=(name,value)=>{const el=panel.querySelector('[aria-label="'+name+'"]');el.value=value;el.dispatchEvent(new Event("change"));};
+        change("Rollofarbe",color);change("Fensterhintergrund",scene);
+        if(scene==="customImage")change("Hintergrundbild (Bild-URL oder /local/…)","https://ha.example/local/window-test.svg");
+        if(root.querySelector(".pane").dataset.scene!==scene)throw Error("Live scene");
+        panel.querySelector(".apply").click();
+        await until(()=>stored?.variables.msc_rules.appearance?.rollo_color===color && !panel.querySelector("fieldset").disabled);
+        root.querySelector("dialog").close();c.remove();c=make();
+        await until(()=>c.shadowRoot.querySelector(".pane").dataset.scene===scene);
+        const frame=c.shadowRoot.querySelector(".shutter");
+        if(frame.style.getPropertyValue("--slats_color")!==({sage:"#97a58d",burgundy:"#804453"})[color])throw Error("Restored shutter color");
+        if(scene==="customImage")await until(()=>frame.querySelector("img").naturalWidth===12 && !frame.querySelector("img").hidden);
+      }
+      c.preview=true;
+      const holder=document.createElement("div");document.body.append(holder);holder.append(c);
+      for(const width of [180,260,700]){
+        holder.style.width=width+"px";
+        const box=c.getBoundingClientRect(),frame=c.shadowRoot.querySelector(".shutter").getBoundingClientRect();
+        if(box.width>Math.min(width,340)+1 || frame.width>179 || frame.width<70 || c.shadowRoot.querySelector("main").scrollWidth>box.width+1)throw Error("Preview dimensions "+width);
+      }
+      holder.remove();
+    });
+    await page.emulateMediaFeatures([{name:"prefers-reduced-motion",value:"no-preference"}]);
+    for(const scene of ["rainy","snowy","night","customImage"]){
+      const pane=await page.evaluateHandle(async scene=>{
+        let c=document.querySelector("#motion-fixture");
+        if(!c){c=document.createElement("modern-shutter");c.id="motion-fixture";document.body.replaceChildren(c);}
+        c.style.cssText="display:block;width:320px";
+        c.setConfig({entity:"cover.scene",window_background:scene,backgroundImage:"https://ha.example/local/window-test.svg"});
+        c.hass={language:"de",states:{"cover.scene":{state:"open",attributes:{current_position:100,supported_features:15}}}};
+        const pane=c.shadowRoot.querySelector(".pane");
+        if(scene==="customImage")await pane.querySelector("img").decode();
+        return pane;
+      },scene);
+      const read=()=>page.evaluate(p=>{
+        const overlay=getComputedStyle(p,"::after"),photo=getComputedStyle(p.querySelector("img")),rect=p.getBoundingClientRect();
+        return [overlay.transform,overlay.opacity,photo.transform,rect.x,rect.y,rect.width,rect.height];
+      },pane);
+      const a=await read(),before=await pane.asElement().screenshot();
+      await new Promise(resolve=>setTimeout(resolve,240));
+      const b=await read(),after=await pane.asElement().screenshot();
+      assert.deepEqual(a.slice(3),b.slice(3));
+      if(scene==="customImage")assert.notEqual(a[2],b[2]);
+      else assert.notDeepEqual(a.slice(0,2),b.slice(0,2));
+      assert.ok(!Buffer.from(before).equals(Buffer.from(after)),"Identical frames for "+scene);
+      await pane.dispose();
+    }
     console.log("Mobile card, cover commands, shading form, save and editor reload passed");
   } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -88,12 +88,15 @@ function appearanceFields(hass,parent,config,update){
   const t=translator(hass);
   field(hass,parent,{rollo_color:config.rollo_color||"auto"},"rollo_color",["select","auto",...materialOptions],update);
   const selected=config.window_background || (config.backgroundImage?"customImage":"weather");
-  const sourceBox=document.createElement("div");
+  const sourceBox=document.createElement("div"),imageBox=document.createElement("div");
   field(hass,parent,{window_background:selected},"window_background",["select",...sceneOptions,"customImage"],(key,value)=>{
-    sourceBox.hidden=value!=="weather";update(key,value);
+    sourceBox.hidden=value!=="weather";imageBox.hidden=value!=="customImage";update(key,value);
   });
   sourceBox.hidden=selected!=="weather";parent.append(sourceBox);
   field(hass,sourceBox,config,"weather_entity",["entity","weather"],update);
+  imageBox.hidden=selected!=="customImage";parent.append(imageBox);
+  field(hass,imageBox,config,"backgroundImage",["text"],update);
+  field(hass,parent,{animate_background:config.animate_background!==false},"animate_background",["checkbox"],update);
   const slots=presetSlots(config);
   const visible=config.show_presets??true;
   const list=document.createElement("div");
@@ -209,7 +212,10 @@ class ShutterRules extends HTMLElement {
     const overrides=r.appearance||={};
     const display={show_buttons:true,...this.displayConfig,...overrides};
     field(this.hass,group,display,"show_buttons",["checkbox"],(key,value)=>{overrides[key]=value;});
-    appearanceFields(this.hass,group,display,(key,value)=>{overrides[key]=value;});
+    appearanceFields(this.hass,group,display,(key,value)=>{
+      overrides[key]=value;
+      this.dispatchEvent(new CustomEvent("appearance-preview",{detail:{...overrides}}));
+    });
     section("shading");
     if (r.shade) {
       add("shadeMode","select","combined","legacy");

@@ -221,5 +221,6 @@
   "lake": "Meer",
   "desert": "Woestijn",
   "waterfall": "Waterval",
-  "customImage": "Eigen afbeelding"
+  "customImage": "Eigen afbeelding",
+  "guardSave": "Sla de regels als beheerder op in Home Assistant om de raambeveiliging voor automatische bewegingen te bevestigen."
 }

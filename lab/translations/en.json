@@ -221,5 +221,6 @@
   "lake": "Lake",
   "desert": "Desert",
   "waterfall": "Waterfall",
-  "customImage": "Custom image"
+  "customImage": "Custom image",
+  "guardSave": "To confirm window protection for scheduled movements, save the rules in Home Assistant as an administrator."
 }

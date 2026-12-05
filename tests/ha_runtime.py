@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant, callback
 
 async def exercise():
     source = json.loads(Path("/config/configuration.yaml").read_text())
-    fixtures = {"daily","independent","tracked", "hold", "north","combined","elevation","scheduled_open","scheduled_close"}
+    fixtures = {"guard","daily","independent","tracked", "hold", "north","combined","elevation","scheduled_open","scheduled_close"}
     policies = [p for p in source["automation"] if p["id"] in fixtures]
     with tempfile.TemporaryDirectory() as folder:
         shutil.copytree("/config/custom_components", Path(folder) / "custom_components")
@@ -24,7 +24,7 @@ async def exercise():
                               "elevation": 100, "unit_system": "metric", "time_zone": "Europe/Berlin"},
             "automation": policies,
             "modern_shutter_lab": {},
-            "input_boolean": {f"msc_shade_{i}": {"name": i} for i in ["daily","independent","tracked", "north","combined","elevation"]},
+            "input_boolean": {f"msc_shade_{i}": {"name": i} for i in ["guard","daily","independent","tracked", "north","combined","elevation"]},
         }
         assert await bootstrap.async_from_config_dict(config, hass)
         assert "modern_shutter_lab" in hass.config.components
@@ -37,7 +37,7 @@ async def exercise():
             for entity in ([ids] if isinstance(ids, str) else ids):
                 calls[entity.split(".")[1]].append(call.data.get("position",call.service))
 
-        for service in ["set_cover_position","open_cover","close_cover"]:
+        for service in ["stop_cover","set_cover_position","open_cover","close_cover"]:
             hass.services.async_register("cover", service, move)
         for key in fixtures:
             hass.states.async_set("cover."+key, "open", {"current_position": 50})
@@ -86,6 +86,27 @@ async def exercise():
         for temperature in (20, 28, 29, 21):
             await sensor("daily_temperature", temperature)
         assert calls["daily"] == [42,88], calls
+        assert calls["guard"] == [], calls
+        hass.states.async_set("binary_sensor.guard", "off")
+        await sensor("daily_temperature", 30)
+        assert calls["guard"] == [42], calls
+        hass.states.async_set("cover.guard", "closing", {"current_position":95,"supported_features":15})
+        hass.states.async_set("binary_sensor.guard", "on")
+        await hass.async_block_till_done()
+        assert calls["guard"] == [42,"stop_cover"], calls
+        # The return target of 88 would lower a shutter reporting 95 percent open.
+        await sensor("daily_temperature", 20)
+        assert calls["guard"] == [42,"stop_cover"], calls
+        for contact in ("on","unknown","unavailable","off"):
+            hass.states.async_set("binary_sensor.guard", contact)
+            hass.states.async_set("cover.guard","open",{"current_position":60,"supported_features":15})
+            await hass.async_block_till_done()
+            before = len(calls["guard"])
+            for service in ("close_cover","open_cover"):
+                hass.bus.async_fire("guard_test_"+service)
+                await hass.async_block_till_done()
+            expected = ["close_cover","open_cover"] if contact == "off" else ["open_cover"]
+            assert calls["guard"][before:] == expected, (contact,calls)
         await sensor("band", 15)
         await sensor("azimuth", 100)
         await sensor("band", 25)

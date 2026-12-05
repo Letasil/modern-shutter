@@ -5,7 +5,7 @@ import { compile } from "../src/automation.js";
 
 import {compile as compileDaily} from "../lab/src/automation.js";
 import {normalizeRules as dailyRules} from "../lab/src/model.js";
-import {nativePolicy} from "../src/native-storage.js";
+import {nativePolicy,protectNative} from "../src/native-storage.js";
 
 const folder = process.argv[2];
 if (!folder) throw Error("Supply an empty test configuration directory");
@@ -33,4 +33,13 @@ for(const holidayPolicy of ["weekday","weekend","custom","skip"]){
 }
 const upgraded=dailyRules({enabled:true,openMode:"time",shade:true,shadeExit:"position",tempEntity:"sensor.daily_temperature",target:42,exitPosition:88});
 automations.push({id:"daily",...nativePolicy("cover.daily",upgraded,compileDaily("cover.daily",upgraded,k=>k),k=>k)});
+const guarded=nativePolicy("cover.guard",upgraded,compileDaily("cover.guard",upgraded,k=>k),k=>k);
+for(const service of ["open_cover","close_cover"]){
+  guarded.triggers.push({trigger:"event",event_type:"guard_test_"+service,id:service});
+  const conditions=[{condition:"trigger",id:service}];
+  guarded.conditions[0].conditions.push({condition:"and",conditions});
+  guarded.actions[0].choose.push({conditions,sequence:[{action:"cover."+service,target:{entity_id:"cover.guard"}}]});
+}
+protectNative(guarded,"cover.guard","binary_sensor.guard");
+automations.push({id:"guard",...guarded});
 writeFileSync(join(folder,"configuration.yaml"),JSON.stringify({sun:{},automation:automations}),{flag:"wx"});

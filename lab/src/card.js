@@ -20,7 +20,7 @@ class ModernShutterCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode:"open"}); }
   getCardSize() { return Math.ceil(this.offsetHeight / 50) || 5; }
   setConfig(config) {
-    this.baseConfig={...config};this.appearanceRequested=false;this.ruleActive=undefined;
+    this.draftAppearance=null;this.baseConfig={...config};this.appearanceRequested=false;this.ruleActive=undefined;
     this.config = this.displayConfig(config); this.last = null; this.built = false; this.autoId = undefined;
     this.update();
   }
@@ -34,17 +34,45 @@ class ModernShutterCard extends HTMLElement {
       if(NATIVE){
         if(!this._hass.user?.is_admin || !this._hass.callApi)return;
         const saved=await readNative(this._hass,config.entity,translator(this._hass));
+        if(this.baseConfig!==config)return;
+        if(config.block_close_if_open===true)await syncNativeGuard(this._hass,config,saved,translator(this._hass));
         if(saved && this.baseConfig===config)this.applyAppearance({appearance:saved.variables.msc_rules.appearance,active:saved.initial_state});
         return;
       }
       const data=await this._hass.callWS({type:"modern_shutter_lab/appearance",owner:config.lab_id,
         cover:config.entity,dashboard:location.pathname.split("/")[1]||"lovelace"});
       if(this.baseConfig===config)this.applyAppearance(data);
-    }catch{ /* The standalone visual preview also works without the local integration. */ }
+    }catch{
+      if(NATIVE && config.block_close_if_open && this.baseConfig===config){
+        const status=this.shadowRoot.querySelector("output");
+        if(status)status.textContent=translator(this._hass)("guardSave");
+      }
+    }
+  }
+  paintWindow(c){
+    const frame=this.shadowRoot.querySelector(".shutter"),h=this._hass;
+    if(!frame || !h)return;
+    useColours(frame,c,h.themes?.darkMode ?? matchMedia("(prefers-color-scheme: dark)").matches);
+    const image=frame.querySelector(".backdrop-image"),source=backgroundSource(c,h);
+    if(image.dataset.source!==source){
+      image.dataset.source=source;image.hidden=true;
+      try{const url=new URL(source,document.baseURI);if(source && ["http:","https:"].includes(url.protocol)){
+        image.onload=()=>{image.hidden=false;};image.onerror=()=>{image.hidden=true;};image.src=url.href;
+      }else image.removeAttribute("src");}catch{image.removeAttribute("src");}
+    }
+    const animated=!!source && c.animate_background!==false;
+    image.classList.toggle("animated",animated);
+    const scene=source?sceneFor(c,h):"";
+    image.parentElement.dataset.scene=scene;
+    image.parentElement.dataset.effect=animated?scene:"";
   }
   applyAppearance(data){
     this.ruleActive=data.active;
     this.config=this.displayConfig({...this.baseConfig,...data.appearance});
+    if(this.shadowRoot.querySelector("dialog")?.open){
+      this.paintWindow({...this.config,...this.draftAppearance});
+      return;
+    }
     this.built=false;this.update();
   }
   group(h,c,t) {
@@ -81,13 +109,13 @@ class ModernShutterCard extends HTMLElement {
   async command(service,data={}) {
     const status = this.shadowRoot.querySelector("output");
     status.textContent = "";
-    const c=this.config, locked=c.block_close_if_open && this._hass.states[c.window_sensor]?.state==="on";
-    if(locked && (service==="close_cover" || service==="set_cover_position" && (this.current==null || data.position<this.current))) {
-      status.textContent=translator(this._hass)("protect_window");this.paint(this.current);return;
-    }
+    const c=this.config;
     if(c.invert_position) {
       if(service==="set_cover_position")data={...data,position:100-data.position};
       else service=({open_cover:"close_cover",close_cover:"open_cover"})[service] || service;
+    }
+    if(!permitsCoverCommand(c,this._hass.states,service,data.position)){
+      status.textContent=translator(this._hass)("protect_window");this.paint(this.current);return;
     }
     this.feedback("light");
     try { await this._hass.callService("cover",service,{entity_id:this.config.entity,...data}); }
@@ -131,9 +159,21 @@ class ModernShutterCard extends HTMLElement {
       const section=dialog.querySelector("section");section.replaceChildren();
       if(validEntity(this.config.entity,["cover"])) {
         const panel=document.createElement("modern-shutter-lab-rule-form");section.append(panel);panel.displayConfig=this.config;
+        let saved;
+        panel.addEventListener("appearance-preview",event=>{
+          this.draftAppearance=event.detail;
+          this.paintWindow({...this.config,...event.detail});
+        });
         panel.addEventListener("lab-saved",event=>{
-          dialog.addEventListener("close",()=>this.applyAppearance(event.detail),{once:true});
-        });panel.setup(this._hass,this.config.entity,view,this.config.lab_id);
+          saved=event.detail;
+          if(!dialog.open)this.applyAppearance(saved);
+        });
+        dialog.addEventListener("close",()=>{
+          this.draftAppearance=null;
+          if(saved)this.applyAppearance(saved);
+          else this.paintWindow(this.config);
+        },{once:true});
+        panel.setup(this._hass,this.config.entity,view,this.config.lab_id);
       } else section.textContent=t("chooseCover");
       dialog.showModal();
     };
@@ -208,33 +248,21 @@ class ModernShutterCard extends HTMLElement {
     const windowOpen=h.states[c.window_sensor]?.state==="on";
     q(".window-status").hidden=!windowOpen;
     q(".window-status").textContent=windowOpen?t("windowOpen"):"";
-    const locked=c.block_close_if_open && windowOpen;
+
     for (const [i,btn] of [...root.querySelectorAll("[data-svc]")].entries()){
       const feature=(c.invert_position?[2,8,1]:[1,8,2])[i];
-      btn.disabled=!ready || !(caps & feature) || [this.current===100 && !moving,!moving,(this.current===0 && !moving)||locked][i];
+      btn.disabled=!ready || !(caps & feature) || [this.current===100 && !moving,!moving,(this.current===0 && !moving)][i] || !permitsCoverCommand(c,h.states,["open_cover","stop_cover","close_cover"][c.invert_position?2-i:i]);
     }
     const type=coverType(c,a), frame=q(".shutter");frame.dataset.type=type;
     frame.dataset.grid=String(!!c.show_window_grid);
     frame.setAttribute("aria-orientation",type.startsWith("curtain")?"horizontal":"vertical");frame.title=t("position");
-    frame.classList.toggle("moving",moving);useColours(frame,c,h.themes?.darkMode ?? matchMedia("(prefers-color-scheme: dark)").matches);
-    const image=q(".backdrop-image"),source=backgroundSource(c,h);
-    if(image.dataset.source!==source){
-      image.dataset.source=source;image.hidden=true;
-      try{const url=new URL(source,document.baseURI);if(source && ["http:","https:"].includes(url.protocol)){
-        image.onload=()=>{image.hidden=false;};image.onerror=()=>{image.hidden=true;};image.src=url.href;
-      }else image.removeAttribute("src");}catch{image.removeAttribute("src");}
-    }
-    const animated=!!source && c.animate_background!==false;
-    image.classList.toggle("animated",animated);
-    const scene=source?sceneFor(c,h):"";
-    image.parentElement.dataset.scene=scene;
-    image.parentElement.dataset.effect=animated?scene:"";
+    frame.classList.toggle("moving",moving);this.paintWindow(this.draftAppearance?{...c,...this.draftAppearance}:c);
     q(".amount").hidden=c.show_percentage===false;
     q(".tilt").hidden=!(ready && (caps&128) && c.show_tilt!==false);
     q(".tilt").value=a.current_tilt_position??50;
     frame.style.setProperty("--tilt",String((a.current_tilt_position??50)/100));
     for(const btn of root.querySelectorAll("[data-preset]")){
-      btn.disabled=!enabled || (locked && (this.current==null || +btn.dataset.preset<this.current));
+      btn.disabled=!enabled || !permitsCoverCommand(c,h.states,"set_cover_position",c.invert_position?100-Number(btn.dataset.preset):Number(btn.dataset.preset));
       btn.setAttribute("aria-pressed",ready && this.current===+btn.dataset.preset);
     }
     const graphic=q(".shutter");graphic.tabIndex=enabled?0:-1;graphic.setAttribute("aria-disabled",!enabled);

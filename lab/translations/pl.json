@@ -221,5 +221,6 @@
   "lake": "Jezioro",
   "desert": "Pustynia",
   "waterfall": "Wodospad",
-  "customImage": "Własny obraz"
+  "customImage": "Własny obraz",
+  "guardSave": "Aby potwierdzić ochronę okna dla automatycznych ruchów, zapisz reguły w Home Assistant jako administrator."
 }

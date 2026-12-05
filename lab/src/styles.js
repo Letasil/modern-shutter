@@ -71,6 +71,8 @@ button{transition:background .18s,box-shadow .18s,transform .12s}button:enabled:
 
 .pane{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}.pane .backdrop-image{opacity:1}.shutter[data-grid=true]:before{z-index:1}.slats{z-index:2}
 @media(prefers-reduced-motion:no-preference){
+ .pane .backdrop-image.animated{animation:scene-photo-motion 12s ease-in-out infinite alternate}
+ .pane[data-effect=night]::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 54% 37%,#fff 0 1px,#c7e4ff88 2px,transparent 3px) 0 0/63px 89px;animation:pane-glow 1.7s ease-in-out -.8s infinite alternate}
  .pane:where([data-effect]:not([data-effect=""]))::after{content:"";position:absolute;inset:-48px;pointer-events:none;background:radial-gradient(ellipse at 30% 20%,#fff5,transparent 58%);animation:pane-glow 7s ease-in-out infinite alternate}
  .pane[data-effect=rainy]::after,.pane[data-effect=waterfall]::after{background:linear-gradient(102deg,transparent 46%,#d4ebffb0 48%,transparent 53%) 0 0/19px 36px;mask-image:repeating-linear-gradient(0deg,#000 0 9px,transparent 17px 36px);animation:pane-rain .65s linear infinite}
  .pane[data-effect=snowy]::after{background:radial-gradient(circle at 30% 20%,#fff 1px,transparent 2.4px) 0 0/37px 43px,radial-gradient(circle at 70% 65%,#fffc 1px,transparent 2px) 0 0/37px 43px;animation:pane-snow 3s linear infinite}
@@ -78,6 +80,7 @@ button{transition:background .18s,box-shadow .18s,transform .12s}button:enabled:
  .pane:is([data-effect=lake],[data-effect=sea])::after{background:repeating-linear-gradient(177deg,transparent 0 8px,#ecfaff55 9px,transparent 11px);mask-image:linear-gradient(transparent 55%,black);animation:pane-ripples 4s ease-in-out infinite alternate}
  .pane:is([data-effect=cloudy],[data-effect=sky],[data-effect=mountains])::after{background:radial-gradient(ellipse at 36% 35%,#fff6,transparent 50%);animation:pane-clouds 12s ease-in-out infinite alternate}
 }
+@keyframes scene-photo-motion{from{transform:scale(1.09) translateX(-1.7%)}to{transform:scale(1.14) translateX(1.7%)}}
 @keyframes pane-glow{from{opacity:.13}to{opacity:.9}}
 @keyframes pane-rain{to{transform:translate(-19px,36px)}}
 @keyframes pane-snow{to{transform:translate(0,43px)}}
@@ -87,7 +90,7 @@ button{transition:background .18s,box-shadow .18s,transform .12s}button:enabled:
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 
 .pane{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}.pane .backdrop-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:1;transform:none}.shutter[data-grid=true]:before{z-index:1}.slats{z-index:2}
-:host([preview]) .shutter{width:min(72%,202px)}:host([preview]),:host([data-example]){max-inline-size:min(100%,420px);margin-inline:auto}
+
 button,.controls button,.controls .menu-tools .tool,dialog .tool,.days button,button.apply,summary{
  border-radius:12px;min-height:38px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);
  border-top-color:#ffffff69;background:linear-gradient(155deg,#ffffff32,transparent 58%),color-mix(in srgb,var(--card-background-color,#39414b) 63%,transparent);
@@ -113,4 +116,12 @@ main>header>.menu-tools>.tool{border-radius:8px;min-width:0;display:grid;place-i
 main>header>.window-status:not([hidden]){order:1;flex-basis:100%}
 .controls:has(>[data-svc][hidden]):not(:has(>[data-svc]:not([hidden]))),.controls:empty{display:none}
 @container(max-width:220px){main>header{column-gap:3px}main>header>.menu-tools{gap:2px}main>header>.menu-tools>.tool{width:26px;height:28px;min-height:28px}main>header>h2{flex-basis:0}}
+:host(:is([preview],[data-example])){inline-size:100%;max-inline-size:340px;min-inline-size:0;margin-inline:auto;box-sizing:border-box}
+:host(:is([preview],[data-example])) main{padding:clamp(8px,3cqw,14px)}
+:host(:is([preview],[data-example])) .stage{padding:14px 0 8px}
+:host(:is([preview],[data-example])) .shutter{inline-size:min(90%,178px)}
+:host(:is([preview],[data-example])) .stage.with-favorites{grid-template-columns:32px minmax(0,178px);gap:8px}
+:host(:is([preview],[data-example])) .stage.with-favorites[data-rail=right]{grid-template-columns:minmax(0,178px) 32px}
+:host(:is([preview],[data-example])) .stage.with-favorites .shutter{inline-size:100%}
+:host(:is([preview],[data-example])) .travel-rail button{height:32px;min-height:32px}
 `;
