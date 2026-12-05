@@ -24,7 +24,7 @@ h.callWS=async m=>{
  if(m.type==="config/entity_registry/get")return {platform:"input_boolean",unique_id:"msc_shade_demo"};
  if(m.type==="lovelace/config")return {views:[]};
 };
-let nativeConfig={variables:{msc_schema:1,msc_cover:id,msc_rules:{schema:1,...rules,week:Array.from({length:7},()=>({}))}},initial_state:true};
+let nativeConfig={triggers:[{trigger:"homeassistant",event:"start",id:"idle"}],conditions:[],actions:[{stop:"preview"}],variables:{msc_schema:1,msc_cover:id,msc_rules:{schema:1,...rules,week:Array.from({length:7},()=>({}))}},initial_state:true};
 h.callApi=async(method,path,value)=>{if(method==="POST")nativeConfig=structuredClone(value);return structuredClone(nativeConfig)};
 h.callService=async(domain,svc,data)=>{const a=h.states[id].attributes,p=data.position??({open_cover:100,close_cover:0})[svc]??a.current_position;h.states[id]=samplestate(id,p?"open":"closed",{...a,current_position:p});card.hass=h};
 card.setConfig({entity:id,show_presets:true,window_background:"weather",weather_entity:"weather.demo"});card.hass=h;

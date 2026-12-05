@@ -588,7 +588,12 @@ class ShutterRules extends HTMLElement {
     this.view=view;this.hass=hass;this.cover=cover;this.t=translator(hass);
     if(!hass.user?.is_admin){this.message(this.t("admin"));return;}
     this.rules=normalizeRules();this.canSave=false;
-      try{this.original=await readNative(hass,cover,this.t);this.rules=normalizeRules(displayedRules(this.original));this.initialRules=ruleSignature(this.rules);this.canSave=true;}catch(error){this.notice=error.message||this.t("error");}
+    try{
+      this.original=await readNative(hass,cover,this.t);
+      this.rules=normalizeRules(displayedRules(this.original));
+      this.initialRules=ruleSignature(this.rules);
+      this.canSave=true;
+    }catch(error){this.notice=error.message||this.t("error");}
     this.draw();
   }
   message(text){this.shadowRoot.textContent=text;}
@@ -596,8 +601,8 @@ class ShutterRules extends HTMLElement {
     if(!this.canSave || !form.reportValidity())return;
     const status=form.querySelector("output"),fieldset=form.querySelector("fieldset");fieldset.disabled=true;
     try{
-        const unchanged=this.original && ruleSignature(this.rules)===this.initialRules;
-        await saveNative(this,unchanged?null:compile(this.cover,this.rules,this.t));
+      const unchanged=this.original && ruleSignature(this.rules)===this.initialRules;
+      await saveNative(this,unchanged?null:compile(this.cover,this.rules,this.t));
       status.textContent=this.t("saved");
       this.dispatchEvent(new CustomEvent("rules-saved",{detail:{appearance:this.rules.appearance||{},active:this.rules.enabled||this.rules.shade}}));
     }catch(error){status.textContent=error instanceof Error?error.message:this.t("error");}
@@ -863,11 +868,11 @@ class ModernShutterCard extends HTMLElement {
   async loadAppearance(config){
     this.appearanceRequested=true;
     try{
-        if(!this._hass.user?.is_admin || !this._hass.callApi)return;
-        const saved=await readNative(this._hass,config.entity,translator(this._hass));
-        if(this.baseConfig!==config)return;
-        if(config.block_close_if_open===true)await syncNativeGuard(this._hass,config,saved,translator(this._hass));
-        if(saved && this.baseConfig===config)this.applyAppearance({appearance:saved.variables.msc_rules.appearance,active:saved.initial_state});
+      if(!this._hass.user?.is_admin || !this._hass.callApi)return;
+      const saved=await readNative(this._hass,config.entity,translator(this._hass));
+      if(this.baseConfig!==config)return;
+      if(config.block_close_if_open===true)await syncNativeGuard(this._hass,config,saved,translator(this._hass));
+      if(saved && this.baseConfig===config)this.applyAppearance({appearance:saved.variables.msc_rules.appearance,active:saved.initial_state});
     }catch{
       if(config.block_close_if_open && this.baseConfig===config){
         const status=this.shadowRoot.querySelector("output");

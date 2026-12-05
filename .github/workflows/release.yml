@@ -15,8 +15,6 @@ jobs:
         with:
           node-version: '22'
       - run: npm run build && npm test && git diff --exit-code -- dist hacs.json
-      - name: Check companion ownership and cleanup
-        run: python3 -m unittest discover -s lab/tests -p 'test_*.py'
       - name: Lint source and assembled browser module
         run: npx --yes --package eslint@9.39.1 eslint src editor scripts tests dist
       - name: Check public configuration types
@@ -35,7 +33,6 @@ jobs:
       - name: Validate generated rules with Home Assistant Core
         run: |
           node scripts/check-ha.mjs "$RUNNER_TEMP/msc-config"
-          cp -r lab/custom_components "$RUNNER_TEMP/msc-config/"
           docker run --rm -v "$RUNNER_TEMP/msc-config:/config" --entrypoint python ghcr.io/home-assistant/home-assistant:2025.1.0 -m homeassistant --script check_config --config /config
           docker run --rm -v "$PWD/tests:/tests:ro" -v "$RUNNER_TEMP/msc-config:/config" --entrypoint python ghcr.io/home-assistant/home-assistant:2025.1.0 /tests/ha_runtime.py
       - if: startsWith(github.ref, 'refs/tags/')

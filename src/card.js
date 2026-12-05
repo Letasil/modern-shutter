@@ -31,11 +31,11 @@ class ModernShutterCard extends HTMLElement {
   async loadAppearance(config){
     this.appearanceRequested=true;
     try{
-        if(!this._hass.user?.is_admin || !this._hass.callApi)return;
-        const saved=await readNative(this._hass,config.entity,translator(this._hass));
-        if(this.baseConfig!==config)return;
-        if(config.block_close_if_open===true)await syncNativeGuard(this._hass,config,saved,translator(this._hass));
-        if(saved && this.baseConfig===config)this.applyAppearance({appearance:saved.variables.msc_rules.appearance,active:saved.initial_state});
+      if(!this._hass.user?.is_admin || !this._hass.callApi)return;
+      const saved=await readNative(this._hass,config.entity,translator(this._hass));
+      if(this.baseConfig!==config)return;
+      if(config.block_close_if_open===true)await syncNativeGuard(this._hass,config,saved,translator(this._hass));
+      if(saved && this.baseConfig===config)this.applyAppearance({appearance:saved.variables.msc_rules.appearance,active:saved.initial_state});
     }catch{
       if(config.block_close_if_open && this.baseConfig===config){
         const status=this.shadowRoot.querySelector("output");

@@ -197,11 +197,6 @@ const puppeteer = require("puppeteer-core");
       if(standard.shadowRoot.querySelector(".pane").dataset.scene!=="rainy")throw Error("Live weather missing");
       standard.remove();
     });
-      };
-      if(JSON.stringify(signature(standard))!==JSON.stringify(signature(lab)))throw Error("Production geometry differs from simulation");
-      if(standard.shadowRoot.querySelector(".pane").dataset.scene!=="rainy")throw Error("Live weather missing");
-      for(const card of [standard,lab])card.remove();
-    });
     await page.setRequestInterception(true);
     page.on("request",request=>{
       if(request.url()==="https://ha.example/local/window-test.svg")
