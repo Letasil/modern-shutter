@@ -4,8 +4,8 @@ const tag=production?"modern-shutter":"modern-shutter-lab";
 const js=readFileSync(production?"../dist/modern-shutter.js":"dist/modern-shutter-lab.js","utf8");
 const {title}=JSON.parse(readFileSync("translations/de.json"));
 writeFileSync(production?"../dist/vorschau.html":"dist/vorschau.html",`<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
-<style>html{color-scheme:dark;background:#161b20;color:#e4e6eb;font:16px system-ui}body{margin:0;padding:24px;min-height:80vh}${tag}{display:block;width:min(100%,395px);margin:auto;--card-background-color:#22282c;--primary-text-color:#edf0f4;--secondary-text-color:#b4bdc5;--primary-color:#16a5db}ha-icon{display:inline-grid;place-items:center}</style>
-<script>${js.replace(/<\/script/gi,"<\\/script")}</script><${tag}></${tag}><script>
+<style>html{color-scheme:dark;background:#161b20;color:#e4e6eb;font:16px system-ui}body{margin:0;padding:clamp(8px,3vw,20px);min-height:80vh}${tag}{display:block;width:min(100%,340px);margin:auto;--card-background-color:#22282c;--primary-text-color:#edf0f4;--secondary-text-color:#b4bdc5;--primary-color:#16a5db}ha-icon{display:inline-grid;place-items:center}</style>
+<script>${js.replace(/<\/script/gi,"<\\/script")}</script><${tag} preview></${tag}><script>
 customElements.define("ha-icon",class extends HTMLElement{
  static get observedAttributes(){return ["icon"]}
  attributeChangedCallback(){this.textContent=({"mdi:window-shutter":"▤","mdi:chevron-up":"⌃","mdi:chevron-down":"⌄","mdi:clock-outline":"◷","mdi:cog-outline":"⚙","mdi:stop":"■","mdi:close":"×"})[this.getAttribute("icon")]||"▤"}

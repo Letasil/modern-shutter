@@ -1,8 +1,8 @@
 name: Capture README screenshots
 on:
   push:
-    branches: ['feature/production-preview-parity']
-    paths: ['scripts/screenshots.cjs']
+    branches: ['feature/window-interlock']
+    paths: ['lab/scripts/preview.mjs']
   workflow_dispatch:
 permissions:
   contents: write

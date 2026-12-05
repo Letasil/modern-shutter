@@ -17,7 +17,7 @@ const defaults = {
   openAngle: 5, closeAngle: 0, openOffset: 0, closeOffset: 0, openLux: 150, closeLux: 30
 };
 function normalizeRules(saved = {}) {
-  const rules = {...defaults,...saved};
+  const rules = {...defaults,...structuredClone(saved)};
   rules.week = Array.from({length:7},(_,i)=>({...saved.week?.[i]}));
   rules.shadeMode = saved.shadeMode === "legacy" ? "legacy" : "combined";
   for(const key of ["presence","person","vacation","pause","pauseOn"])delete rules[key];
@@ -244,7 +244,7 @@ button{transition:background .18s,box-shadow .18s,transform .12s}button:enabled:
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 
 .pane{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}.pane .backdrop-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:1;transform:none}.shutter[data-grid=true]:before{z-index:1}.slats{z-index:2}
-:host([preview]) .shutter{width:min(72%,202px)}:host([preview]),:host([data-example]){max-inline-size:min(100%,420px);margin-inline:auto}
+
 button,.controls button,.controls .menu-tools .tool,dialog .tool,.days button,button.apply,summary{
  border-radius:12px;min-height:38px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);
  border-top-color:#ffffff69;background:linear-gradient(155deg,#ffffff32,transparent 58%),color-mix(in srgb,var(--card-background-color,#39414b) 63%,transparent);
@@ -270,6 +270,14 @@ main>header>.menu-tools>.tool{border-radius:8px;min-width:0;display:grid;place-i
 main>header>.window-status:not([hidden]){order:1;flex-basis:100%}
 .controls:has(>[data-svc][hidden]):not(:has(>[data-svc]:not([hidden]))),.controls:empty{display:none}
 @container(max-width:220px){main>header{column-gap:3px}main>header>.menu-tools{gap:2px}main>header>.menu-tools>.tool{width:26px;height:28px;min-height:28px}main>header>h2{flex-basis:0}}
+:host(:is([preview],[data-example])){inline-size:100%;max-inline-size:340px;min-inline-size:0;margin-inline:auto;box-sizing:border-box}
+:host(:is([preview],[data-example])) main{padding:clamp(8px,3cqw,14px)}
+:host(:is([preview],[data-example])) .stage{padding:14px 0 8px}
+:host(:is([preview],[data-example])) .shutter{inline-size:min(90%,178px)}
+:host(:is([preview],[data-example])) .stage.with-favorites{grid-template-columns:32px minmax(0,178px);gap:8px}
+:host(:is([preview],[data-example])) .stage.with-favorites[data-rail=right]{grid-template-columns:minmax(0,178px) 32px}
+:host(:is([preview],[data-example])) .stage.with-favorites .shutter{inline-size:100%}
+:host(:is([preview],[data-example])) .travel-rail button{height:32px;min-height:32px}
 `;
 
 // Shared accessible controls for the dashboard and visual editor.
@@ -362,12 +370,14 @@ function appearanceFields(hass,parent,config,update){
   const t=translator(hass);
   field(hass,parent,{rollo_color:config.rollo_color||"auto"},"rollo_color",["select","auto",...materialOptions],update);
   const selected=config.window_background || (config.backgroundImage?"customImage":"weather");
-  const sourceBox=document.createElement("div");
+  const sourceBox=document.createElement("div"),imageBox=document.createElement("div");
   field(hass,parent,{window_background:selected},"window_background",["select",...sceneOptions,"customImage"],(key,value)=>{
-    sourceBox.hidden=value!=="weather";update(key,value);
+    sourceBox.hidden=value!=="weather";imageBox.hidden=value!=="customImage";update(key,value);
   });
   sourceBox.hidden=selected!=="weather";parent.append(sourceBox);
   field(hass,sourceBox,config,"weather_entity",["entity","weather"],update);
+  imageBox.hidden=selected!=="customImage";parent.append(imageBox);
+  field(hass,imageBox,config,"backgroundImage",["text"],update);
   const slots=presetSlots(config);
   const visible=config.show_presets??true;
   const list=document.createElement("div");
@@ -483,7 +493,10 @@ class ShutterRules extends HTMLElement {
     const overrides=r.appearance||={};
     const display={show_buttons:true,...this.displayConfig,...overrides};
     field(this.hass,group,display,"show_buttons",["checkbox"],(key,value)=>{overrides[key]=value;});
-    appearanceFields(this.hass,group,display,(key,value)=>{overrides[key]=value;});
+    appearanceFields(this.hass,group,display,(key,value)=>{
+      overrides[key]=value;
+      this.dispatchEvent(new CustomEvent("appearance-preview",{detail:{...overrides}}));
+    });
     section("shading");
     if (r.shade) {
       add("shadeMode","select","combined","legacy");
@@ -582,7 +595,6 @@ class ModernShutterEditor extends HTMLElement {
       const details=document.createElement("details"), summary=document.createElement("summary");
       summary.title=summary.textContent=t(view);details.append(summary);details.dataset.view=view;
       this.shadowRoot.querySelector(".editor-panels").append(details);
-      if (view==="settings") field(h,details,c,"backgroundImage",["text"],update);
       details.ontoggle=()=>{
         if (!details.open || details.querySelector("modern-shutter-lab-rule-form")) return;
         if (validEntity(c.entity,["cover"])) {
@@ -669,7 +681,7 @@ class ModernShutterCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode:"open"}); }
   getCardSize() { return Math.ceil(this.offsetHeight / 50) || 5; }
   setConfig(config) {
-    this.baseConfig={...config};this.appearanceRequested=false;this.ruleActive=undefined;
+    this.draftAppearance=null;this.baseConfig={...config};this.appearanceRequested=false;this.ruleActive=undefined;
     this.config = this.displayConfig(config); this.last = null; this.built = false; this.autoId = undefined;
     this.update();
   }
@@ -698,9 +710,30 @@ class ModernShutterCard extends HTMLElement {
       }
     }
   }
+  paintWindow(c){
+    const frame=this.shadowRoot.querySelector(".shutter"),h=this._hass;
+    if(!frame || !h)return;
+    useColours(frame,c,h.themes?.darkMode ?? matchMedia("(prefers-color-scheme: dark)").matches);
+    const image=frame.querySelector(".backdrop-image"),source=backgroundSource(c,h);
+    if(image.dataset.source!==source){
+      image.dataset.source=source;image.hidden=true;
+      try{const url=new URL(source,document.baseURI);if(source && ["http:","https:"].includes(url.protocol)){
+        image.onload=()=>{image.hidden=false;};image.onerror=()=>{image.hidden=true;};image.src=url.href;
+      }else image.removeAttribute("src");}catch{image.removeAttribute("src");}
+    }
+    const animated=!!source && c.animate_background!==false;
+    image.classList.toggle("animated",animated);
+    const scene=source?sceneFor(c,h):"";
+    image.parentElement.dataset.scene=scene;
+    image.parentElement.dataset.effect=animated?scene:"";
+  }
   applyAppearance(data){
     this.ruleActive=data.active;
     this.config=this.displayConfig({...this.baseConfig,...data.appearance});
+    if(this.shadowRoot.querySelector("dialog")?.open){
+      this.paintWindow({...this.config,...this.draftAppearance});
+      return;
+    }
     this.built=false;this.update();
   }
   group(h,c,t) {
@@ -787,9 +820,21 @@ class ModernShutterCard extends HTMLElement {
       const section=dialog.querySelector("section");section.replaceChildren();
       if(validEntity(this.config.entity,["cover"])) {
         const panel=document.createElement("modern-shutter-lab-rule-form");section.append(panel);panel.displayConfig=this.config;
+        let saved;
+        panel.addEventListener("appearance-preview",event=>{
+          this.draftAppearance=event.detail;
+          this.paintWindow({...this.config,...event.detail});
+        });
         panel.addEventListener("lab-saved",event=>{
-          dialog.addEventListener("close",()=>this.applyAppearance(event.detail),{once:true});
-        });panel.setup(this._hass,this.config.entity,view,this.config.lab_id);
+          saved=event.detail;
+          if(!dialog.open)this.applyAppearance(saved);
+        });
+        dialog.addEventListener("close",()=>{
+          this.draftAppearance=null;
+          if(saved)this.applyAppearance(saved);
+          else this.paintWindow(this.config);
+        },{once:true});
+        panel.setup(this._hass,this.config.entity,view,this.config.lab_id);
       } else section.textContent=t("chooseCover");
       dialog.showModal();
     };
@@ -872,19 +917,7 @@ class ModernShutterCard extends HTMLElement {
     const type=coverType(c,a), frame=q(".shutter");frame.dataset.type=type;
     frame.dataset.grid=String(!!c.show_window_grid);
     frame.setAttribute("aria-orientation",type.startsWith("curtain")?"horizontal":"vertical");frame.title=t("position");
-    frame.classList.toggle("moving",moving);useColours(frame,c,h.themes?.darkMode ?? matchMedia("(prefers-color-scheme: dark)").matches);
-    const image=q(".backdrop-image"),source=backgroundSource(c,h);
-    if(image.dataset.source!==source){
-      image.dataset.source=source;image.hidden=true;
-      try{const url=new URL(source,document.baseURI);if(source && ["http:","https:"].includes(url.protocol)){
-        image.onload=()=>{image.hidden=false;};image.onerror=()=>{image.hidden=true;};image.src=url.href;
-      }else image.removeAttribute("src");}catch{image.removeAttribute("src");}
-    }
-    const animated=!!source && c.animate_background!==false;
-    image.classList.toggle("animated",animated);
-    const scene=source?sceneFor(c,h):"";
-    image.parentElement.dataset.scene=scene;
-    image.parentElement.dataset.effect=animated?scene:"";
+    frame.classList.toggle("moving",moving);this.paintWindow(this.draftAppearance?{...c,...this.draftAppearance}:c);
     q(".amount").hidden=c.show_percentage===false;
     q(".tilt").hidden=!(ready && (caps&128) && c.show_tilt!==false);
     q(".tilt").value=a.current_tilt_position??50;

@@ -68,7 +68,6 @@ class ModernShutterEditor extends HTMLElement {
       const details=document.createElement("details"), summary=document.createElement("summary");
       summary.title=summary.textContent=t(view);details.append(summary);details.dataset.view=view;
       this.shadowRoot.querySelector(".editor-panels").append(details);
-      if (view==="settings") field(h,details,c,"backgroundImage",["text"],update);
       details.ontoggle=()=>{
         if (!details.open || details.querySelector("modern-shutter-lab-rule-form")) return;
         if (validEntity(c.entity,["cover"])) {

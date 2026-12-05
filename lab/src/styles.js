@@ -87,7 +87,7 @@ button{transition:background .18s,box-shadow .18s,transform .12s}button:enabled:
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 
 .pane{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}.pane .backdrop-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:1;transform:none}.shutter[data-grid=true]:before{z-index:1}.slats{z-index:2}
-:host([preview]) .shutter{width:min(72%,202px)}:host([preview]),:host([data-example]){max-inline-size:min(100%,420px);margin-inline:auto}
+
 button,.controls button,.controls .menu-tools .tool,dialog .tool,.days button,button.apply,summary{
  border-radius:12px;min-height:38px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);
  border-top-color:#ffffff69;background:linear-gradient(155deg,#ffffff32,transparent 58%),color-mix(in srgb,var(--card-background-color,#39414b) 63%,transparent);
@@ -113,4 +113,12 @@ main>header>.menu-tools>.tool{border-radius:8px;min-width:0;display:grid;place-i
 main>header>.window-status:not([hidden]){order:1;flex-basis:100%}
 .controls:has(>[data-svc][hidden]):not(:has(>[data-svc]:not([hidden]))),.controls:empty{display:none}
 @container(max-width:220px){main>header{column-gap:3px}main>header>.menu-tools{gap:2px}main>header>.menu-tools>.tool{width:26px;height:28px;min-height:28px}main>header>h2{flex-basis:0}}
+:host(:is([preview],[data-example])){inline-size:100%;max-inline-size:340px;min-inline-size:0;margin-inline:auto;box-sizing:border-box}
+:host(:is([preview],[data-example])) main{padding:clamp(8px,3cqw,14px)}
+:host(:is([preview],[data-example])) .stage{padding:14px 0 8px}
+:host(:is([preview],[data-example])) .shutter{inline-size:min(90%,178px)}
+:host(:is([preview],[data-example])) .stage.with-favorites{grid-template-columns:32px minmax(0,178px);gap:8px}
+:host(:is([preview],[data-example])) .stage.with-favorites[data-rail=right]{grid-template-columns:minmax(0,178px) 32px}
+:host(:is([preview],[data-example])) .stage.with-favorites .shutter{inline-size:100%}
+:host(:is([preview],[data-example])) .travel-rail button{height:32px;min-height:32px}
 `;
