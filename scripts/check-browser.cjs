@@ -16,7 +16,8 @@ const puppeteer = require("puppeteer-core");
       let config, created;
       const h={language:"de",user:{is_admin:true},states:{
         [id]:{entity_id:id,state:"open",attributes:{current_position:65,supported_features:15}},
-        "sensor.outdoor":{entity_id:"sensor.outdoor",state:"29",attributes:{}}
+        "sensor.outdoor":{entity_id:"sensor.outdoor",state:"29",attributes:{}},
+        "weather.home":{entity_id:"weather.home",state:"sunny",attributes:{temperature:22,temperature_unit:"°C"}}
       }, callService:(...args)=>calls.push(args),
         callApi:async(method,path,body)=>{
           if(method==="POST"){config=body;return;}
@@ -50,14 +51,26 @@ const puppeteer = require("puppeteer-core");
       panel.querySelector(".apply").click();
       await until(()=>panel.querySelector("output").textContent);
       if(!config)throw Error(panel.querySelector("output").textContent);
-      const editor=card.constructor.getConfigElement();editor.setConfig({entity:id});editor.hass=h;document.body.append(editor);
+      const editor=card.constructor.getConfigElement();editor.setConfig({entity:id,temperature:"sensor.outdoor",weather_entity:"weather.home"});editor.hass=h;document.body.append(editor);
       editor.shadowRoot.querySelector('[data-view="settings"]').open=true;
       await until(()=>editor.shadowRoot.querySelector("modern-shutter-rule-form")?.shadowRoot.querySelector("form"));
       const reopened=editor.shadowRoot.querySelector("modern-shutter-rule-form").shadowRoot;
+      const legacyEditor=card.constructor.getConfigElement();legacyEditor.setConfig({entity:id,temperature:"weather.home"});legacyEditor.hass=h;document.body.append(legacyEditor);
       return {calls,errors,helper:created.id,width:document.documentElement.scrollWidth,
-        target:reopened.querySelector('[aria-label="Endposition (% offen)"]').value,rule:config.variables.msc_rules};
+        target:reopened.querySelector('[aria-label="Endposition (% offen)"]').value,rule:config.variables.msc_rules,
+        weatherSelectors:editor.shadowRoot.querySelectorAll('input[list="entities-weather_entity"]').length,
+        ruleWeatherSelectors:reopened.querySelectorAll('input[list="entities-weather_entity"]').length,
+        temperatureDomains:[...editor.shadowRoot.querySelector("#entities-temperature").options].map(x=>x.value),
+        tempDomains:[...reopened.querySelector("#entities-tempEntity").options].map(x=>x.value),
+        migratedWeather:legacyEditor.config.weather_entity,migratedTemperature:legacyEditor.config.temperature,
+        migratedWeatherSelectors:legacyEditor.shadowRoot.querySelectorAll('input[list="entities-weather_entity"]').length};
     });
     assert.equal(result.width,360);assert.deepEqual(result.errors,[]);
+    assert.equal(result.weatherSelectors,1);assert.equal(result.ruleWeatherSelectors,0);
+    assert.deepEqual(result.temperatureDomains,["sensor.outdoor"]);
+    assert.deepEqual(result.tempDomains,["sensor.outdoor"]);
+    assert.equal(result.migratedWeather,"weather.home");assert.equal(result.migratedTemperature,undefined);
+    assert.equal(result.migratedWeatherSelectors,1);
     assert.equal(result.calls[0][1],"open_cover");
     await page.evaluate(()=>card.shadowRoot.querySelector("dialog").close());
     const rect=await page.evaluate(()=>{const r=card.shadowRoot.querySelector(".shutter").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y,h:r.height}});

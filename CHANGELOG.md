@@ -1,5 +1,12 @@
 # Changelog
 
+## Modern Shutter 3.0.1
+
+- Die Wetterentität wird nur noch an einer Stelle in der Kartenkonfiguration ausgewählt und für Wetterhintergrund sowie wetterbasierte Beschattung gemeinsam verwendet.
+- Separate Temperatursensoren bleiben verfügbar und haben bei der Beschattung Vorrang vor der gemeinsamen Wetterentität.
+- Alte Wetterauswahlen aus dem Temperaturfeld und den Beschattungsregeln werden in die gemeinsame Wetterauswahl übernommen.
+- Nach einer Änderung der gemeinsamen Wetterentität die Beschattungsregeln einmal in Home Assistant speichern, damit die laufende Serverregel dieselbe Auswahl verwendet.
+
 ## Modern Shutter 3.0.0
 
 Das Foto im Fenster steht still. Transparente Wolken ziehen im Himmel, Schneeflocken fallen in zwei Ebenen, Regentropfen fallen vor dem Motiv und Sterne funkeln bei klarer Nacht. Eigene Fotos und Landschaftsmotive ohne Wettereffekt bleiben ruhig. Bei ausgeschalteter Hintergrundanimation oder reduzierter Bewegung bleibt die Wetterszene statisch.

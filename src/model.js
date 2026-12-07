@@ -12,6 +12,10 @@ export const defaults = {
 export function normalizeRules(saved = {}) {
   const rules = {...defaults,...saved};
   if (saved.shade && !saved.shadeMode) rules.shadeMode = "legacy";
+  if(typeof rules.tempEntity==="string" && rules.tempEntity.startsWith("weather.")){
+    rules.appearance={...(rules.appearance||{}),weather_entity:rules.appearance?.weather_entity || rules.tempEntity};
+    delete rules.tempEntity;
+  }
   for(const key of ["presence","person","vacation","pause","pauseOn"])delete rules[key];
   return rules;
 }

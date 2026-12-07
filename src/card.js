@@ -25,7 +25,13 @@ class ModernShutterCard extends HTMLElement {
     this.update();
   }
   displayConfig(config){
-    return {show_presets:true,window_background:config.backgroundImage?"customImage":"weather",...config};
+    const normalized={...config};
+    if(typeof normalized.temperature==="string" && normalized.temperature.startsWith("weather.")){
+      normalized.weather_entity ||= normalized.temperature;
+      normalized.weather_temperature_metric=true;
+      delete normalized.temperature;
+    }
+    return {show_presets:true,window_background:config.backgroundImage?"customImage":"weather",...normalized};
   }
   set hass(value) { this._hass = value; this.update(); }
   async loadAppearance(config){
@@ -66,7 +72,10 @@ class ModernShutterCard extends HTMLElement {
   }
   applyAppearance(data){
     this.ruleActive=data.active;
-    this.config=this.displayConfig({...this.baseConfig,...data.appearance});
+    const merged={...this.baseConfig,...data.appearance};
+    const rootWeather=this.baseConfig.weather_entity ?? (typeof this.baseConfig.temperature==="string" && this.baseConfig.temperature.startsWith("weather.") ? this.baseConfig.temperature : undefined);
+    if(rootWeather!==undefined)merged.weather_entity=rootWeather;
+    this.config=this.displayConfig(merged);
     if(this.shadowRoot.querySelector("dialog")?.open){
       this.paintWindow({...this.config,...this.draftAppearance});
       return;
@@ -230,7 +239,10 @@ class ModernShutterCard extends HTMLElement {
     this.toggleAttribute("data-example",!c.entity);
     const state = h.states[c.entity], a = state?.attributes || {};
     const auto=ownedState(h,c.entity) || (this.ruleActive==null?undefined:{state:this.ruleActive?"on":"off"});
-    const watched = [state,auto,h.states[c.sunEntity],h.states[c.temperature],h.states[c.illuminance],h.states[c.window_sensor],h.states["sun.sun"],h.states[c.weather_entity || (c.window_background==="weather" && Object.keys(h.states).find(id=>id.startsWith("weather.")))],h.themes?.darkMode];
+    const weatherId=c.weather_entity || (c.window_background==="weather" && Object.keys(h.states).find(id=>id.startsWith("weather.")));
+    const weatherState=h.states[weatherId];
+    const temperatureState=h.states[c.temperature] || (c.weather_temperature_metric ? weatherState : undefined);
+    const watched = [state,auto,h.states[c.sunEntity],temperatureState,h.states[c.illuminance],h.states[c.window_sensor],h.states["sun.sun"],weatherState,h.themes?.darkMode];
     if (!redraw && this.last && watched.every((value,i)=>value===this.last[i])) return;
     this.last = watched;
     const root = this.shadowRoot, q = selector => root.querySelector(selector);

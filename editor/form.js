@@ -84,16 +84,15 @@ function rangePair(parent, rules, prefix, axis, t, time=false) {
   });
   refresh();
 }
-function appearanceFields(hass,parent,config,update){
+function appearanceFields(hass,parent,config,update,includeWeatherEntity=true){
   const t=translator(hass);
   field(hass,parent,{rollo_color:config.rollo_color||"auto"},"rollo_color",["select","auto",...materialOptions],update);
   const selected=config.window_background || (config.backgroundImage?"customImage":"weather");
-  const sourceBox=document.createElement("div"),imageBox=document.createElement("div");
+  const imageBox=document.createElement("div");
   field(hass,parent,{window_background:selected},"window_background",["select",...sceneOptions,"customImage"],(key,value)=>{
-    sourceBox.hidden=value!=="weather";imageBox.hidden=value!=="customImage";update(key,value);
+    imageBox.hidden=value!=="customImage";update(key,value);
   });
-  sourceBox.hidden=selected!=="weather";parent.append(sourceBox);
-  field(hass,sourceBox,config,"weather_entity",["entity","weather"],update);
+  if(includeWeatherEntity)field(hass,parent,config,"weather_entity",["entity","weather"],update);
   imageBox.hidden=selected!=="customImage";parent.append(imageBox);
   field(hass,imageBox,config,"backgroundImage",["text"],update);
   field(hass,parent,{animate_background:config.animate_background!==false},"animate_background",["checkbox"],update);
@@ -121,6 +120,9 @@ class ShutterRules extends HTMLElement {
       this.original=await readNative(hass,cover,this.t);
       this.rules=normalizeRules(displayedRules(this.original));
       this.initialRules=ruleSignature(this.rules);
+      if(this.displayConfig && Object.hasOwn(this.displayConfig,"weather_entity")){
+        this.rules.appearance={...(this.rules.appearance||{}),weather_entity:this.displayConfig.weather_entity};
+      }
       this.canSave=true;
     }catch(error){this.notice=error.message||this.t("error");}
     this.draw();
@@ -201,15 +203,15 @@ class ShutterRules extends HTMLElement {
     appearanceFields(this.hass,group,display,(key,value)=>{
       overrides[key]=value;
       this.dispatchEvent(new CustomEvent("appearance-preview",{detail:{...overrides}}));
-    });
+    },false);
     section("shading");
     if (r.shade) {
       add("shadeMode","select","combined","legacy");
       if(r.shadeMode==="combined"){
         for(const axis of ["az","el"]){add(axis+"Entity","entity","sensor","sun");if(r[axis+"Entity"])rangePair(group,r,"",axis,t);}
-        add("tempEntity","entity","sensor","weather");if(r.tempEntity)add("tempLimit","number",-80,80,.1);
+        add("tempEntity","entity","sensor");if(r.tempEntity || r.appearance?.weather_entity)add("tempLimit","number",-80,80,.1);
       }else{
-      add("tempEntity","entity","sensor","weather"); add("tempLimit","number",-80,80,0.1);
+      add("tempEntity","entity","sensor"); if(r.tempEntity || r.appearance?.weather_entity)add("tempLimit","number",-80,80,0.1);
       {
         add("luxEntity","entity","sensor"); add("luxLimit","number",0,1000000,1);
         add("altitude","number",-12,90,0.1);

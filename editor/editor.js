@@ -1,6 +1,12 @@
 class ModernShutterEditor extends HTMLElement {
   constructor() { super(); this.attachShadow({mode:"open"}); }
   setConfig(config) {
+    config={...config};
+    if(typeof config.temperature==="string" && config.temperature.startsWith("weather.")){
+      config.weather_entity ||= config.temperature;
+      config.weather_temperature_metric=true;
+      delete config.temperature;
+    }
     const changed = JSON.stringify(config) !== JSON.stringify(this.config);
     this.config = {...config};
     if (changed) this.draw();
@@ -21,7 +27,7 @@ class ModernShutterEditor extends HTMLElement {
       if (key === "entity") this.draw();
     };
     const specs = {entity:["entity","cover"],name:["text"],icon:["text"],sunEntity:["entity","sun","sensor"],
-      temperature:["entity","weather","sensor"],illuminance:["entity","sensor"],showAuto:["checkbox"]};
+      temperature:["entity","sensor"],illuminance:["entity","sensor"],showAuto:["checkbox"]};
     for (const [key,spec] of Object.entries(specs)) field(h,box,{showAuto:true,...c},key,spec,update);
     const options=document.createElement("details"), summary=document.createElement("summary");
     summary.title=summary.textContent=t("settings");options.append(summary);box.append(options);

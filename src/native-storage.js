@@ -41,6 +41,7 @@ export function nativePolicy(cover,rules,plan,t){
 }
 export function ruleSignature(rules){
   const data=structuredClone(rules);
+  data.sharedWeatherEntity=data.tempEntity ? "" : data.appearance?.weather_entity || "";
   delete data.appearance;
   // Drawing a weekday tab materializes its inherited defaults.
   data.week=data.week.map((day,i)=>({...dayTimes(data,i),previous:!!day.previous}));

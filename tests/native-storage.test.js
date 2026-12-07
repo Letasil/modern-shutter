@@ -23,6 +23,14 @@ test("appearance edits preserve deployed 2.3.0 automation conditions and trigger
   original.actions=[];
   await assert.rejects(saveNative(panel,null),/conflict/);
 });
+test("the shared weather source is part of the rule signature only when shading uses it",()=>{
+  const first=normalizeRules({shade:true,appearance:{weather_entity:"weather.first"}});
+  const second=normalizeRules({shade:true,appearance:{weather_entity:"weather.second"}});
+  assert.notEqual(ruleSignature(first),ruleSignature(second));
+  const sensor=normalizeRules({shade:true,tempEntity:"sensor.outdoor",appearance:{weather_entity:"weather.first"}});
+  const changedBackground=normalizeRules({shade:true,tempEntity:"sensor.outdoor",appearance:{weather_entity:"weather.second"}});
+  assert.equal(ruleSignature(sensor),ruleSignature(changedBackground));
+});
 test("daily native schedules and shading can be enabled separately",()=>{
   for(const enabled of [false,true])for(const shade of [false,true]){
     const rules=normalizeRules({enabled,shade,openMode:"time",tempEntity:"sensor.t",days:[0,1]});

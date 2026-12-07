@@ -13,6 +13,10 @@ export function normalizeRules(saved = {}) {
   const rules = {...defaults,...structuredClone(saved)};
   rules.week = Array.from({length:7},(_,i)=>({...saved.week?.[i]}));
   rules.shadeMode = saved.shadeMode === "legacy" ? "legacy" : "combined";
+  if(typeof rules.tempEntity==="string" && rules.tempEntity.startsWith("weather.")){
+    rules.appearance={...(rules.appearance||{}),weather_entity:rules.appearance?.weather_entity || rules.tempEntity};
+    delete rules.tempEntity;
+  }
   for(const key of ["presence","person","vacation","pause","pauseOn"])delete rules[key];
   return rules;
 }

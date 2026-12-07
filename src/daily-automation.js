@@ -79,8 +79,9 @@ export function compile(cover,options,t){
     const terms=[];
     for(const axis of ["az","el"])if(r.shadeMode!=="legacy" && r[axis+"Entity"])
       terms.push(between(axis,sunAttr(axis,r[axis+"Entity"]),r[axis+"Start"],r[axis+"End"]));
-    if(r.tempEntity){
-      const id=entity(r.tempEntity,["sensor","weather"],"tempEntity"), weather=r.tempEntity.startsWith("weather.");
+    const tempEntity=r.tempEntity || r.appearance?.weather_entity;
+    if(tempEntity){
+      const id=entity(tempEntity,["sensor","weather"],"tempEntity"), weather=tempEntity.startsWith("weather.");
       const raw=weather?"state_attr("+id+",'temperature')":"states("+id+")";
       const unit="state_attr("+id+",'"+(weather?"temperature_unit":"unit_of_measurement")+"')";
       terms.push({valid:"is_number("+raw+")",match:"((("+raw+"|float(0))-32)*5/9 if "+unit+" == '°F' else ("+raw+"|float(0))) > "+num(r.tempLimit,-80,80,"tempLimit")});

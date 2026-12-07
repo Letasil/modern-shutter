@@ -110,9 +110,10 @@ export function compile(cover, options, t) {
     const conditions = [], exits = [];
     let outside;
     const independent = r.shadeMode === "independent";
-    if (r.tempEntity || r.shadeMode === "legacy") {
-      const temp = entity(r.tempEntity,["sensor","weather"],"tempEntity");
-      const weather = r.tempEntity.startsWith("weather.");
+    const tempEntity=r.tempEntity || r.appearance?.weather_entity;
+    if (tempEntity || r.shadeMode === "legacy") {
+      const temp = entity(tempEntity,["sensor","weather"],"tempEntity");
+      const weather = tempEntity.startsWith("weather.");
       const raw = weather ? "state_attr("+temp+",'temperature')" : "states("+temp+")";
       const unit = "state_attr("+temp+",'"+(weather?"temperature_unit":"unit_of_measurement")+"')";
       const value = "(("+raw+"|float(0) - 32) * 5/9 if "+unit+" == '°F' else "+raw+")";

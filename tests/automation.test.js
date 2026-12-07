@@ -39,6 +39,15 @@ test("shading uses three strict thresholds and an explicit position",()=>{
   assert.equal(expr.split(" > ").length-1,3);
   assert.equal(a.actions[0].choose.at(-1).sequence[0].data.position,70);
 });
+test("the shared weather entity is used unless a temperature sensor is selected",()=>{
+  const forecast=build({shade:true,shadeMode:"legacy",appearance:{weather_entity:"weather.home"},luxEntity:"sensor.light"});
+  const forecastExpr=forecast.triggers.find(t=>t.id==="shade").value_template;
+  assert.ok(forecastExpr.includes("state_attr('weather.home','temperature')"));
+  const sensor=build({shade:true,shadeMode:"legacy",tempEntity:"sensor.outdoor",appearance:{weather_entity:"weather.home"},luxEntity:"sensor.light"});
+  const sensorExpr=sensor.triggers.find(t=>t.id==="shade").value_template;
+  assert.ok(sensorExpr.includes("states('sensor.outdoor')"));
+  assert.ok(!sensorExpr.includes("weather.home"));
+});
 test("helpers, empty weekdays and disabled schedules",()=>{
   const a=build({openMode:"hybrid",days:[],openClock:"input_datetime.clock",openAngleHelper:"input_number.angle"});
   assert.equal(a.triggers[0].at,"input_datetime.clock");

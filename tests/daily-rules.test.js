@@ -17,6 +17,19 @@ test("three optional sources combine as AND, ignoring unavailable sources",()=>{
   }
   assert.equal(build({shade:true,tempEntity:"sensor.t",shadeExit:"position"}).choices.shade_end.service,"set_cover_position");
 });
+test("one shared weather entity feeds shading; a selected sensor takes precedence",()=>{
+  const legacy=normalizeRules({shade:true,tempEntity:"weather.home"});
+  assert.equal(legacy.tempEntity,undefined);
+  assert.equal(legacy.appearance.weather_entity,"weather.home");
+  const shared=build({shade:true,appearance:{weather_entity:"weather.home"}});
+  const weatherExpr=shared.triggers.find(t=>t.id==="shade").value_template;
+  assert.ok(weatherExpr.includes("state_attr('weather.home','temperature')"));
+  assert.ok(weatherExpr.includes("temperature_unit"));
+  const sensor=build({shade:true,tempEntity:"sensor.outdoor",appearance:{weather_entity:"weather.home"}});
+  const sensorExpr=sensor.triggers.find(t=>t.id==="shade").value_template;
+  assert.ok(sensorExpr.includes("states('sensor.outdoor')"));
+  assert.ok(!sensorExpr.includes("weather.home"));
+});
 test("daily inheritance, Monday boundary, time windows and arbitrary times",()=>{
   const week=[{previous:true,openTime:"06:30",openEnd:"08:12"},{previous:true},{previous:true},{openTime:"09:00",openEnd:"12:00"}];
   const r=normalizeRules({enabled:true,openMode:"timeSolar",week});
