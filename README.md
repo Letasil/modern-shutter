@@ -1,6 +1,6 @@
 # Modern Shutter
 
-## Modern Shutter 3.0.2
+## Modern Shutter 3.0.3
 
 Die Beschattung fährt beim Auslösen einmal in die Beschattungsposition. Bis zum Ende der Beschattung bleibt eine anschließend von Hand gewählte Position erhalten. Beim Verlassen des Azimutbereichs oder spätestens bei Sonnenuntergang fährt der Rollladen einmal in die konfigurierte Endposition. Danach bleibt auch eine neue manuelle Position erhalten.
 
@@ -74,8 +74,6 @@ presets:
 | `weather_entity`, `animate_background` | Wetterquelle und Bewegung der Wettereffekte. Ein ausdrücklich im Dashboard gesetztes `animate_background` gilt auch bei abweichenden alten Einstellungen in den gespeicherten Regeln. Die Systemoption **Bewegung reduzieren** wird berücksichtigt. |
 | `backgroundImage` | Eigenes Bild, z. B. `/local/bilder/fenster.jpg`. Wird ohne ausgewähltes Motiv verwendet. |
 
-Funktionsreferenz für die Behangtypen und die Gruppensteuerung ist die [Modern Shutter Card von Oren Sharon](https://github.com/sharonoren1/modern-shutter-card). Die Kartenkennung dieses Projekts bleibt `custom:modern-shutter`.
-
 ## So sieht die Karte aus
 
 ![Rollladen und Jalousie mit Prozentanzeige unter dem jeweiligen Icon, Positionsfavoriten und Fensterkontakt](docs/screenshots/github-preview.png)
@@ -103,8 +101,6 @@ Die Browser-Screenshots zeigen die Karte und ihren Editor mit Beispieldaten. Im 
 ## Wechsel zur neuen HACS-Adresse
 
 Für dieses Projekt das benutzerdefinierte Repository **Letasil/modern-shutter** als Typ **Dashboard** hinzufügen und **Modern Shutter** installieren. Die Dashboard-Ressource heißt `/hacsfiles/modern-shutter/modern-shutter.js`. Beim Wechsel von Letasils Modern Shutter Card in der vorhandenen Kartenkonfiguration nur `type: custom:modern-shutter-card` durch `type: custom:modern-shutter` ersetzen. Die bisherigen Entitäten und die auf Home Assistant gespeicherten Fahrregeln von Letasil werden weiterverwendet.
-
-Das Repository `sharonoren1/modern-shutter-card` ist ein eigenständiges Projekt. Beim Wechsel von dort die neue Karte im Katalog auswählen und die eigene Cover-Entität zuweisen.
 
 ## Installation
 
