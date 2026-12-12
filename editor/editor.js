@@ -77,7 +77,10 @@ class ModernShutterEditor extends HTMLElement {
       details.ontoggle=()=>{
         if (!details.open || details.querySelector("modern-shutter-rule-form")) return;
         if (validEntity(c.entity,["cover"])) {
-          const panel=document.createElement("modern-shutter-rule-form");details.append(panel);panel.displayConfig=c;panel.setup(this._hass,c.entity,view);
+          const panel=document.createElement("modern-shutter-rule-form");details.append(panel);
+          panel.displayConfig=c;
+          panel.animationInDashboard=typeof c.animate_background==="boolean";
+          panel.setup(this._hass,c.entity,view);
         } else if (!details.querySelector("p")) {
           const message=document.createElement("p");message.textContent=t("chooseCover");details.append(message);
         }

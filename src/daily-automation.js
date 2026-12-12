@@ -77,8 +77,10 @@ export function compile(cover,options,t){
   }
   if(r.shade){
     const terms=[];
-    for(const axis of ["az","el"])if(r.shadeMode!=="legacy" && r[axis+"Entity"])
-      terms.push(between(axis,sunAttr(axis,r[axis+"Entity"]),r[axis+"Start"],r[axis+"End"]));
+    const azimuth=r.shadeMode!=="legacy" && r.azEntity
+      ? between("az",sunAttr("az",r.azEntity),r.azStart,r.azEnd) : null;
+    if(r.shadeMode!=="legacy" && r.elEntity)
+      terms.push(between("el",sunAttr("el",r.elEntity),r.elStart,r.elEnd));
     const tempEntity=r.tempEntity || r.appearance?.weather_entity;
     if(tempEntity){
       const id=entity(tempEntity,["sensor","weather"],"tempEntity"), weather=tempEntity.startsWith("weather.");
@@ -90,13 +92,18 @@ export function compile(cover,options,t){
       const raw=sunAttr("el","sun.sun");terms.push({valid:"is_number("+raw+")",match:"("+raw+"|float(0)) > "+num(r.altitude,-12,90,"altitude")});
       if(r.luxEntity){const lux="states("+entity(r.luxEntity,["sensor"],"luxEntity")+")";terms.push({valid:"is_number("+lux+")",match:"("+lux+"|float(0)) > "+num(r.luxLimit,0,1000000,"luxLimit")});}
     }
-    if(terms.length){
-      const available=terms.map(v=>v.valid).join(" or ");
-      const entry="("+available+") and "+terms.map(v=>"(not "+v.valid+" or ("+v.match+"))").join(" and ");
-      const outside=terms.map(v=>"("+v.valid+" and not ("+v.match+"))").join(" or ");
+    if(azimuth || terms.length){
+      const start=["is_state('sun.sun','above_horizon')"];
+      if(azimuth)start.push(azimuth.valid,azimuth.match);
+      else start.push("("+terms.map(v=>v.valid).join(" or ")+")");
+      for(const {valid,match} of terms)start.push("(not "+valid+" or ("+match+"))");
+      const entry=start.join(" and ");
       const shadeGates=[...gates, r.holidayPolicy==="custom"?"("+String(!!r.holidayShade).toLowerCase()+" if "+holiday+" else true)":"true"];
       add("shade",[edge(entry)],[...shadeGates,entry],"set_cover_position",{position:num(r.target,0,100,"target")});
-      add("shade_end",[edge(outside)], [outside],r.shadeExit==="position"?"set_cover_position":null,{position:num(r.exitPosition,0,100,"exitPosition")});
+      const end=[{trigger:"state",entity_id:"sun.sun",from:"above_horizon",to:"below_horizon"}];
+      if(azimuth)end.push(edge(azimuth.valid+" and not "+azimuth.match));
+      const move=r.shadeExit==="position";
+      add("shade_end",end,[],move?"set_cover_position":null,move?{position:num(r.exitPosition,0,100,"exitPosition")}:{});
     }
   }
   return {triggers,choices};

@@ -84,7 +84,7 @@ function rangePair(parent, rules, prefix, axis, t, time=false) {
   });
   refresh();
 }
-function appearanceFields(hass,parent,config,update,includeWeatherEntity=true){
+function appearanceFields(hass,parent,config,update,{showWeatherEntity=true,showAnimation=true}={}){
   const t=translator(hass);
   field(hass,parent,{rollo_color:config.rollo_color||"auto"},"rollo_color",["select","auto",...materialOptions],update);
   const selected=config.window_background || (config.backgroundImage?"customImage":"weather");
@@ -92,10 +92,10 @@ function appearanceFields(hass,parent,config,update,includeWeatherEntity=true){
   field(hass,parent,{window_background:selected},"window_background",["select",...sceneOptions,"customImage"],(key,value)=>{
     imageBox.hidden=value!=="customImage";update(key,value);
   });
-  if(includeWeatherEntity)field(hass,parent,config,"weather_entity",["entity","weather"],update);
+  if(showWeatherEntity)field(hass,parent,config,"weather_entity",["entity","weather"],update);
   imageBox.hidden=selected!=="customImage";parent.append(imageBox);
   field(hass,imageBox,config,"backgroundImage",["text"],update);
-  field(hass,parent,{animate_background:config.animate_background!==false},"animate_background",["checkbox"],update);
+  if(showAnimation)field(hass,parent,{animate_background:config.animate_background!==false},"animate_background",["checkbox"],update);
   const slots=presetSlots(config);
   const visible=config.show_presets??true;
   const list=document.createElement("div");
@@ -132,8 +132,7 @@ class ShutterRules extends HTMLElement {
     if(!this.canSave || !form.reportValidity())return;
     const status=form.querySelector("output"),fieldset=form.querySelector("fieldset");fieldset.disabled=true;
     try{
-      const unchanged=this.original && ruleSignature(this.rules)===this.initialRules;
-      await saveNative(this,unchanged?null:compile(this.cover,this.rules,this.t));
+      await saveNative(this);
       status.textContent=this.t("saved");
       this.dispatchEvent(new CustomEvent("rules-saved",{detail:{appearance:this.rules.appearance||{},active:this.rules.enabled||this.rules.shade}}));
     }catch(error){status.textContent=error instanceof Error?error.message:this.t("error");}
@@ -202,8 +201,10 @@ class ShutterRules extends HTMLElement {
     field(this.hass,group,display,"show_buttons",["checkbox"],(key,value)=>{overrides[key]=value;});
     appearanceFields(this.hass,group,display,(key,value)=>{
       overrides[key]=value;
-      this.dispatchEvent(new CustomEvent("appearance-preview",{detail:{...overrides}}));
-    },false);
+      const appearance={...overrides};
+      if(this.animationInDashboard)delete appearance.animate_background;
+      this.dispatchEvent(new CustomEvent("appearance-preview",{detail:appearance}));
+    },{showWeatherEntity:false,showAnimation:!this.animationInDashboard});
     section("shading");
     if (r.shade) {
       add("shadeMode","select","combined","legacy");

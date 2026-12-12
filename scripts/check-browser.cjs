@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const modulePath=process.env.MSC_TEST_MODULE || "dist/modern-shutter.js";
 const puppeteer = require("puppeteer-core");
 (async () => {
-  const browser = await puppeteer.launch({ executablePath:"/usr/bin/google-chrome", args:["--no-sandbox"] });
+  const browser = await puppeteer.launch({ executablePath:process.env.CHROME_BIN || "/usr/bin/google-chrome", args:["--no-sandbox"] });
   try {
     const page = await browser.newPage();
     await page.setViewport({width:360,height:780,isMobile:true,hasTouch:true});
@@ -172,12 +172,27 @@ const puppeteer = require("puppeteer-core");
       }
       panel.remove();
     });
-    await page.emulateMediaFeatures([{name:"prefers-reduced-motion",value:"reduce"}]);
+    await page.setViewport({width:390,height:844,isMobile:true,hasTouch:true});
+    await page.emulateMediaFeatures([{name:"prefers-reduced-motion",value:"no-preference"}]);
     await page.evaluate(()=>{
       const sample=document.createElement("modern-shutter");document.body.append(sample);
-      sample.setConfig({entity:"",window_background:"sunny",animate_background:true});sample.hass={language:"en",states:{}};
-      if(getComputedStyle(sample.shadowRoot.querySelector(".pane"),"::after").animationName!=="none")throw Error("Reduced motion");
+      const id="cover.motion", weather="weather.mobile";
+      sample.setConfig({entity:id,weather_entity:weather,animate_background:true});
+      sample.hass={language:"de",user:{is_admin:true},states:{
+        [id]:{entity_id:id,state:"open",attributes:{current_position:65,supported_features:15}},
+        [weather]:{entity_id:weather,state:"rainy",attributes:{}}
+      },callApi:async()=>({initial_state:true,variables:{msc_schema:1,msc_cover:id,msc_rules:{schema:1,appearance:{animate_background:false}}}})};
+      window.motionSample=sample;
     });
+    await page.waitForFunction(()=>motionSample.ruleActive===true);
+    await page.evaluate(()=>motionSample.scrollIntoView());
+    const initial=await page.evaluate(()=>getComputedStyle(motionSample.shadowRoot.querySelector(".pane"),"::after").transform);
+    await page.waitForFunction(initial=>{
+      const {animationName,animationPlayState,transform}=getComputedStyle(motionSample.shadowRoot.querySelector(".pane"),"::after");
+      return animationName==="pane-rain" && animationPlayState==="running" && transform!==initial;
+    },{timeout:5000},initial);
+    await page.emulateMediaFeatures([{name:"prefers-reduced-motion",value:"reduce"}]);
+    assert.equal(await page.evaluate(()=>getComputedStyle(motionSample.shadowRoot.querySelector(".pane"),"::after").animationName),"none");
     await page.setViewport({width:1280,height:840});
     await page.setContent("<main></main>");
     await page.addScriptTag({path:modulePath});

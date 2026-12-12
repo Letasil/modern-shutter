@@ -5,14 +5,21 @@ import vm from "node:vm";
 import {compile,dayTimes} from "../src/daily-automation.js";
 import {normalizeRules} from "../src/daily-model.js";
 const build=rules=>compile("cover.test",rules,k=>k);
-test("three optional sources combine as AND, ignoring unavailable sources",()=>{
+test("shading combines the selected sources and ends on azimuth exit or sunset",()=>{
   for(let mask=0;mask<8;mask++){
     const plan=build({shade:true,azEntity:mask&1?"sensor.az":"",elEntity:mask&2?"sensor.el":"",tempEntity:mask&4?"sensor.temp":""});
-    assert.equal(plan.triggers.length,mask?2:0);
+    assert.equal(plan.triggers.length,mask?2+(mask&1):0);
     if(!mask)continue;
     const when=plan.triggers[0].value_template;
     for(const [i,name] of ["sensor.az","sensor.el","sensor.temp"].entries())assert.equal(when.includes(name),!!(mask&(1<<i)));
-    assert.ok(when.includes("not is_number"));
+    assert.match(when,/is_state\('sun.sun','above_horizon'\)/);
+    if(mask&1){
+      assert.match(when,/and is_number\(states\('sensor.az'\)\)/);
+      assert.doesNotMatch(when,/not is_number\(states\('sensor.az'\)\)/);
+    }
+    const end=plan.triggers.filter(t=>t.id==="shade_end");
+    assert.deepEqual(end[0],{trigger:"state",entity_id:"sun.sun",from:"above_horizon",to:"below_horizon",id:"shade_end"});
+    if(mask&1)assert.match(end[1].value_template,/^{{ is_number\(states\('sensor.az'\)\) and not \(140 <= .* <= 240\) }}$/);
     assert.equal(plan.choices.shade_end.service,null);
   }
   assert.equal(build({shade:true,tempEntity:"sensor.t",shadeExit:"position"}).choices.shade_end.service,"set_cover_position");

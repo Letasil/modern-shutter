@@ -1,6 +1,10 @@
 # Modern Shutter
 
-## Modern Shutter 3.0.0
+## Modern Shutter 3.0.2
+
+Die Beschattung fährt beim Auslösen einmal in die Beschattungsposition. Bis zum Ende der Beschattung bleibt eine anschließend von Hand gewählte Position erhalten. Beim Verlassen des Azimutbereichs oder spätestens bei Sonnenuntergang fährt der Rollladen einmal in die konfigurierte Endposition. Danach bleibt auch eine neue manuelle Position erhalten.
+
+**Nach dem HACS-Update:** Bei bestehender Beschattung einmal **Regeln in Home Assistant speichern**, damit Home Assistant die aktualisierte Automatik übernimmt.
 
 Das Foto im Fenster steht still. Transparente Wolken ziehen im Himmel, Schneeflocken fallen in zwei Ebenen, Regentropfen fallen vor dem Motiv und Sterne funkeln bei klarer Nacht. Eigene Fotos und Landschaftsmotive ohne Wettereffekt bleiben ruhig. Bei ausgeschalteter Hintergrundanimation oder reduzierter Bewegung bleibt die Wetterszene statisch.
 
@@ -9,7 +13,8 @@ Im Modus **Wetter** bestimmt der aktuelle Zustand der ausgewählten HA-Wetterent
 **Installation:** Das HACS-Modul registriert ausschließlich `custom:modern-shutter`. Das Release enthält das Kartenmodul und seine interaktive Vorschau. Bestehende reguläre Karten behalten ihre Konfiguration. Wer noch eine separate Lab-Kachel nutzt, richtet eine reguläre Karte für dieselbe Cover-Entität ein und überträgt die gewünschten Fahrregeln. Vor dem Aktivieren der neuen Fahrregeln die alten Lab-Fahrregeln deaktivieren. Eine manuell installierte Lab-Ressource und ihr Begleiter werden durch ein HACS-Update nicht deinstalliert.
 
 
-<img src="docs/screenshots/weather-preview.png" alt="Reguläre HACS-Karte mit animiertem Regen" width="340">
+<img src="docs/screenshots/weather-rainy.gif" alt="Modern Shutter im mobilen Layout mit fallendem Regen" width="340">
+<img src="docs/screenshots/weather-snowy.gif" alt="Modern Shutter im mobilen Layout mit fallendem Schnee" width="340">
 
 [![Home Assistant ab 2025.1](https://img.shields.io/badge/Home%20Assistant-2025.1%2B-18BCF2)](https://www.home-assistant.io/) [![GitHub Releases](https://img.shields.io/badge/GitHub-Releases-355E50)](https://github.com/Letasil/modern-shutter/releases)
 
@@ -27,7 +32,9 @@ Die Glasoptik ist standardmäßig aktiv. Halbtransparente Flächen lassen den Da
 
 ## Kombinierte Beschattung
 
-Im Zahnrad die Beschattung einschalten. Eine Azimutquelle und eine Elevationsquelle lassen sich jeweils mit einem Winkelbereich verbinden. Für die Außentemperatur gibt es einen unteren Grenzwert. Alle aktuell verfügbaren, konfigurierten Quellen müssen ihre Bedingung erfüllen. Mindestens eine Quelle muss einen gültigen Wert liefern. Bei einer Endposition merkt sich ein HA-Schalterhelfer, dass die Beschattung ausgelöst wurde.
+Die Beschattung beginnt tagsüber, sobald ihre Startbedingungen erfüllt sind. Ist eine Azimutquelle eingerichtet, muss sie einen gültigen Winkel innerhalb des Bereichs liefern. Konfigurierte Elevations- und Temperaturwerte werden berücksichtigt, sobald sie verfügbar sind. Mindestens eine Quelle muss einen gültigen Wert liefern.
+
+Ein HA-Schalterhelfer speichert die aktive Beschattung auch bei **Position beibehalten**. Dadurch lösen Änderungen von Temperatur, Sonnenhöhe oder Rollladenposition keine zweite Fahrt aus. Ein gültiger Azimutwert außerhalb des Bereichs beendet die Beschattung. Sonnenuntergang beendet sie auch ohne Azimutquelle und bei einem ausgefallenen Azimutsensor. Mit **Position beibehalten** bleibt die aktuelle Position beim Ende erhalten.
 
 ## Feiertage
 
@@ -64,7 +71,7 @@ presets:
 | `buttons_position`, `show_window_grid`, `show_percentage` | Fahrbuttons seitlich oder im Standardlayout platzieren, Fensterstreben und Prozentanzeige einstellen. Mit `show_buttons: false` werden die Fahrbuttons ausgeblendet. |
 | `slats_color`, `fabric_color`, `frame_color` | CSS-Farben. Mit `_light` und `_dark` je Theme überschreibbar. |
 | `window_background` | Standard `weather`. Fotomotive für Sonne, Wolken, Regen, Schnee, Abend, Berge, Meer und Nacht. `weather` folgt der Wetterentität, `auto` dem Sonnenstand. Eingebaute Fotos werden bei Verwendung von images.unsplash.com geladen. |
-| `weather_entity`, `animate_background` | Wetterquelle und sanfte Bewegung des Hintergrunds. Reduzierte Bewegung des Betriebssystems wird respektiert. |
+| `weather_entity`, `animate_background` | Wetterquelle und Bewegung der Wettereffekte. Ein ausdrücklich im Dashboard gesetztes `animate_background` gilt auch bei abweichenden alten Einstellungen in den gespeicherten Regeln. Die Systemoption **Bewegung reduzieren** wird berücksichtigt. |
 | `backgroundImage` | Eigenes Bild, z. B. `/local/bilder/fenster.jpg`. Wird ohne ausgewähltes Motiv verwendet. |
 
 Funktionsreferenz für die Behangtypen und die Gruppensteuerung ist die [Modern Shutter Card von Oren Sharon](https://github.com/sharonoren1/modern-shutter-card). Die Kartenkennung dieses Projekts bleibt `custom:modern-shutter`.
@@ -200,7 +207,7 @@ Home Assistant reagiert auf den Wechsel der jeweiligen Bedingung von falsch auf 
 
 ### Beispiel für eine Südfassade
 
-Im Zahnrad als Azimutquelle `sun.sun` und als Temperaturquelle den Außensensor wählen. Azimut auf 140° bis 240°, Temperatur auf 26 °C und Behangposition auf 65 % stellen. Die Beschattung beginnt, wenn die gültigen Bedingungen gleichzeitig erfüllt sind. Für das Ende „Position beibehalten“ oder eine Endposition wählen. Bei 65 % bleiben 65 % des Fensters offen.
+Im Zahnrad als Azimutquelle `sun.sun` und als Temperaturquelle den Außensensor wählen. Azimut auf 140° bis 240°, Temperatur auf 26 °C und Behangposition auf 65 % stellen. Die Beschattung beginnt, wenn die gültigen Bedingungen gleichzeitig erfüllt sind. Für das Ende „Position beibehalten“ oder eine Endposition wählen. Bei 65 % bleiben 65 % des Fensters offen. Nach dem Verlassen von 140° bis 240° oder bei Sonnenuntergang wird die gewählte Endposition einmal angefahren.
 
 Für eine tägliche Fahrt um 07:00 Uhr und eine Schließfahrt 30 Minuten nach Sonnenuntergang **Öffnen nach → Uhrzeit → 07:00** und **Schließen nach → Sonnenuntergang → +30** einstellen. Sonnenaufgang und Sonnenuntergang stehen für beide Fahrtrichtungen zur Verfügung.
 

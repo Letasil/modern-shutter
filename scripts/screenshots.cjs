@@ -2,7 +2,7 @@ const puppeteer = require("puppeteer-core");
 const mdi = require("@mdi/js");
 const fs = require("node:fs");
 (async()=>{
- const browser = await puppeteer.launch({executablePath:"/usr/bin/google-chrome",args:["--no-sandbox"]});
+ const browser = await puppeteer.launch({executablePath:process.env.CHROME_BIN || "/usr/bin/google-chrome",args:["--no-sandbox"]});
  try {
   const page = await browser.newPage();
   await page.setViewport({width:516,height:900,deviceScaleFactor:1.5});
@@ -69,28 +69,58 @@ const fs = require("node:fs");
   const preview=folder+"/github-preview.png";
   await page.screenshot({path:preview});
   const previewPage=await browser.newPage();
-  await previewPage.setViewport({width:490,height:600,deviceScaleFactor:1.5});
+  await previewPage.setViewport({width:390,height:844,deviceScaleFactor:1,isMobile:true,hasTouch:true});
+  if(process.env.MSC_WEATHER_ASSETS){
+    await previewPage.setRequestInterception(true);
+    previewPage.on("request",request=>{
+      const url=new URL(request.url());
+      const photo=require("node:path").basename(url.pathname);
+      if(url.hostname==="images.unsplash.com" && /^photo-[a-z0-9-]+$/.test(photo)){
+        return request.respond({contentType:"image/jpeg",body:fs.readFileSync(require("node:path").join(process.env.MSC_WEATHER_ASSETS,photo))});
+      }
+      return request.continue();
+    });
+  }
   const fixture=fs.readFileSync("dist/vorschau.html","utf8");
   await previewPage.setContent(fixture,{waitUntil:"domcontentloaded"});
   await previewPage.waitForFunction(()=>document.querySelector("modern-shutter")?.shadowRoot.querySelector('.pane[data-effect="rainy"]'));
   const demo=await previewPage.$("modern-shutter");
   await demo.screenshot({path:folder+"/card-preview.png"});
-  const frames=fs.mkdtempSync(require("node:path").join(require("node:os").tmpdir(),"msc-rain-"));
-  await previewPage.evaluate(()=>{
-    const root=document.querySelector("modern-shutter").shadowRoot;
-    for(const animation of root.getAnimations({subtree:true}))animation.pause();
-  });
-  for(let i=0;i<13;i++){
-    await previewPage.evaluate(ms=>{
-      const root=document.querySelector("modern-shutter").shadowRoot;
-      for(const animation of root.getAnimations({subtree:true}))animation.currentTime=ms;
-    },i*50);
-    await demo.screenshot({path:frames+"/"+String(i).padStart(2,"0")+".png"});
+  for(const [weather,duration,count] of [["rainy",50,13],["snowy",100,26]]){
+    await previewPage.evaluate(weather=>{
+      h.states["weather.demo"]={...h.states["weather.demo"],state:weather};
+      card.hass=h;
+    },weather);
+    await previewPage.waitForFunction(()=>{
+      const photo=card.shadowRoot.querySelector(".backdrop-image");
+      return !photo.hidden && photo.complete && photo.naturalWidth>0;
+    });
+    const frames=fs.mkdtempSync(require("node:path").join(require("node:os").tmpdir(),"msc-weather-"));
+    try {
+      for(let i=0;i<count;i++){
+        await previewPage.evaluate(ms=>{
+          for(const animation of card.shadowRoot.getAnimations({subtree:true})){
+            animation.pause();
+            animation.currentTime=ms;
+          }
+        },i*duration);
+        await demo.screenshot({path:frames+"/"+String(i).padStart(2,"0")+".png"});
+      }
+      require("node:child_process").execFileSync("python3",["-c",
+        `from PIL import Image
+import glob, sys
+frames = [Image.open(path).convert("RGB") for path in sorted(glob.glob(sys.argv[1] + "/*.png"))]
+width, height = frames[0].size
+montage = Image.new("RGB", (width, height * len(frames)))
+for index, frame in enumerate(frames):
+    montage.paste(frame, (0, index * height))
+palette = montage.quantize(colors=256)
+indexed = [frame.quantize(palette=palette, dither=Image.Dither.NONE) for frame in frames]
+indexed[0].save(sys.argv[2], save_all=True, append_images=indexed[1:], duration=int(sys.argv[3]), loop=0)
+assert Image.open(sys.argv[2]).n_frames == len(frames)`,
+        frames,folder+"/weather-"+weather+".gif",String(duration)]);
+    } finally {fs.rmSync(frames,{recursive:true});}
   }
-  require("node:child_process").execFileSync("python3",["-c",
-    'from PIL import Image; import glob,sys; frames=[Image.open(p).convert("RGB") for p in sorted(glob.glob(sys.argv[1]+"/*.png"))]; frames[0].save(sys.argv[2],save_all=True,append_images=frames[1:],duration=50,loop=0); assert Image.open(sys.argv[2]).n_frames==13',
-    frames,folder+"/weather-preview.png"]);
-  fs.rmSync(frames,{recursive:true});
   const data=fs.readFileSync(preview);
   if(data.length>=1000000||data.readUInt32BE(16)!==1280||data.readUInt32BE(20)!==640)throw Error("Preview dimensions or size");
  } finally {await browser.close()}

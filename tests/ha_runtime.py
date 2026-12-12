@@ -1,6 +1,7 @@
 """Exercise generated automations on HA Core with simulated sun, sensor and cover services."""
 import asyncio
 import json
+import sys
 import tempfile
 from datetime import datetime
 from pathlib import Path
@@ -11,8 +12,9 @@ from homeassistant.core import HomeAssistant, callback
 
 
 async def exercise():
-    source = json.loads(Path("/config/configuration.yaml").read_text())
-    fixtures = {"guard","daily","independent","tracked", "hold", "north","combined","elevation","scheduled_open","scheduled_close"}
+    source = json.loads(Path(sys.argv[1] if len(sys.argv)>1 else "/config/configuration.yaml").read_text())
+    native = {"guard", "daily", "daily_hold", "daily_sunset"}
+    fixtures = native | {"independent","tracked", "hold", "north","combined","elevation","scheduled_open","scheduled_close"}
     policies = [p for p in source["automation"] if p["id"] in fixtures]
     with tempfile.TemporaryDirectory() as folder:
         hass = HomeAssistant(folder)
@@ -21,7 +23,7 @@ async def exercise():
             "homeassistant": {"name": "Test", "latitude": 51, "longitude": 10,
                               "elevation": 100, "unit_system": "metric", "time_zone": "Europe/Berlin"},
             "automation": policies,
-            "input_boolean": {f"msc_shade_{i}": {"name": i} for i in ["guard","daily","independent","tracked", "north","combined","elevation"]},
+            "input_boolean": {f"msc_shade_{i}": {"name": i} for i in native | {"independent","tracked","north","combined","elevation"}},
         }
         assert await bootstrap.async_from_config_dict(config, hass)
         assert "modern_shutter_lab" not in hass.config.components
@@ -80,30 +82,6 @@ async def exercise():
         async def sensor(entity, value):
             hass.states.async_set("sensor."+entity, str(value))
             await hass.async_block_till_done()
-        for temperature in (20, 28, 29, 21):
-            await sensor("daily_temperature", temperature)
-        assert calls["daily"] == [42,88], calls
-        assert calls["guard"] == [], calls
-        hass.states.async_set("binary_sensor.guard", "off")
-        await sensor("daily_temperature", 30)
-        assert calls["guard"] == [42], calls
-        hass.states.async_set("cover.guard", "closing", {"current_position":95,"supported_features":15})
-        hass.states.async_set("binary_sensor.guard", "on")
-        await hass.async_block_till_done()
-        assert calls["guard"] == [42,"stop_cover"], calls
-        # The return target of 88 would lower a shutter reporting 95 percent open.
-        await sensor("daily_temperature", 20)
-        assert calls["guard"] == [42,"stop_cover"], calls
-        for contact in ("on","unknown","unavailable","off"):
-            hass.states.async_set("binary_sensor.guard", contact)
-            hass.states.async_set("cover.guard","open",{"current_position":60,"supported_features":15})
-            await hass.async_block_till_done()
-            before = len(calls["guard"])
-            for service in ("close_cover","open_cover"):
-                hass.bus.async_fire("guard_test_"+service)
-                await hass.async_block_till_done()
-            expected = ["close_cover","open_cover"] if contact == "off" else ["open_cover"]
-            assert calls["guard"][before:] == expected, (contact,calls)
         await sensor("band", 15)
         await sensor("azimuth", 100)
         await sensor("band", 25)
@@ -132,6 +110,68 @@ async def exercise():
             hass.states.async_set("binary_sensor.holiday", "off")
             variables["trigger"]={"id":"open"}
             assert condition.async_render(variables), policy
+
+        await sensor("daily_temperature", 20)
+        await sensor("daily_elevation", 25)
+        await sensor("daily_azimuth", 130)
+        await sensor("daily_temperature", 28)
+        assert calls["daily_sunset"] == [42] and not calls["daily"], calls
+        await sensor("daily_azimuth", 140)
+        assert calls["daily"] == calls["daily_hold"] == [42] and not calls["guard"], calls
+        assert hass.states.is_state("input_boolean.msc_shade_daily_hold", "on")
+
+        # A manual lift survives changes in both start conditions and missing azimuth data.
+        hass.states.async_set("cover.daily", "open", {"current_position":100})
+        hass.states.async_set("cover.daily_hold", "open", {"current_position":100})
+        await sensor("daily_temperature", 20)
+        await sensor("daily_elevation", 46)
+        await sensor("daily_azimuth", "unavailable")
+        await sensor("daily_temperature", 30)
+        await sensor("daily_elevation", 25)
+        await sensor("daily_azimuth", 240)
+        assert calls["daily"] == calls["daily_hold"] == [42], calls
+        assert calls["daily_sunset"] == [42], calls
+
+        await sensor("daily_azimuth", 240.1)
+        assert calls["daily"] == [42,100] and calls["daily_hold"] == [42], calls
+        assert hass.states.is_state("input_boolean.msc_shade_daily_hold", "off")
+        assert hass.states.is_state("input_boolean.msc_shade_daily", "off")
+        # A manual lowering survives further measurements after the one-time exit.
+        hass.states.async_set("cover.daily", "open", {"current_position":75})
+        await sensor("daily_azimuth", 250)
+        await sensor("daily_temperature", 20)
+        await sensor("daily_temperature", 30)
+        assert calls["daily"] == [42,100], calls
+
+        hass.states.async_set("binary_sensor.guard", "off")
+        await sensor("daily_azimuth", 180)
+        assert calls["daily"] == [42,100,42] and calls["daily_hold"] == [42,42], calls
+        assert calls["guard"] == [42], calls
+        hass.states.async_set("cover.guard", "closing", {"current_position":95,"supported_features":15})
+        hass.states.async_set("binary_sensor.guard", "on")
+        await hass.async_block_till_done()
+        assert calls["guard"] == [42,"stop_cover"], calls
+        hass.states.async_set("sun.sun", "below_horizon", {"azimuth":180,"elevation":-1})
+        await hass.async_block_till_done()
+        assert calls["daily"] == [42,100,42,100] and calls["daily_sunset"] == [42,100], calls
+        # Even a guarded sunset exit consumes the event. Opening the contact clears no pending move.
+        assert calls["guard"] == [42,"stop_cover"], calls
+        assert hass.states.is_state("input_boolean.msc_shade_guard", "off")
+        await sensor("daily_temperature", 20)
+        await sensor("daily_temperature", 30)
+        await sensor("daily_azimuth", 245)
+        assert calls["daily"] == [42,100,42,100] and calls["daily_sunset"] == [42,100], calls
+
+        for contact in ("on","unknown","unavailable","off"):
+            hass.states.async_set("binary_sensor.guard", contact)
+            hass.states.async_set("cover.guard","open",{"current_position":60,"supported_features":15})
+            await hass.async_block_till_done()
+            before = len(calls["guard"])
+            for service in ("close_cover","open_cover"):
+                hass.bus.async_fire("guard_test_"+service)
+                await hass.async_block_till_done()
+            expected = ["close_cover","open_cover"] if contact == "off" else ["open_cover"]
+            assert calls["guard"][before:] == expected, (contact,calls)
         await hass.async_stop()
         print("HA runtime checks passed:", calls)
 

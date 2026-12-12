@@ -75,6 +75,7 @@ class ModernShutterCard extends HTMLElement {
     const merged={...this.baseConfig,...data.appearance};
     const rootWeather=this.baseConfig.weather_entity ?? (typeof this.baseConfig.temperature==="string" && this.baseConfig.temperature.startsWith("weather.") ? this.baseConfig.temperature : undefined);
     if(rootWeather!==undefined)merged.weather_entity=rootWeather;
+    if(typeof this.baseConfig.animate_background==="boolean")merged.animate_background=this.baseConfig.animate_background;
     this.config=this.displayConfig(merged);
     if(this.shadowRoot.querySelector("dialog")?.open){
       this.paintWindow({...this.config,...this.draftAppearance});
@@ -165,7 +166,9 @@ class ModernShutterCard extends HTMLElement {
       dialog.querySelector(".metrics").hidden=view!=="settings";
       const section=dialog.querySelector("section");section.replaceChildren();
       if(validEntity(this.config.entity,["cover"])) {
-        const panel=document.createElement("modern-shutter-rule-form");section.append(panel);panel.displayConfig=this.config;
+        const panel=document.createElement("modern-shutter-rule-form");section.append(panel);
+        panel.displayConfig=this.config;
+        panel.animationInDashboard=typeof this.baseConfig.animate_background==="boolean";
         let saved;
         panel.addEventListener("appearance-preview",event=>{
           this.draftAppearance=event.detail;

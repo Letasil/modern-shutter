@@ -31,9 +31,14 @@ for(const holidayPolicy of ["weekday","weekend","custom","skip"]){
   automations.push(feature("calendar_"+holidayPolicy,{shade:false,holiday:true,holidayEntity:"binary_sensor.holiday",
     holidayPolicy,days:[3],openMode:"time",openTime:"07:00"}));
 }
-const upgraded=dailyRules({enabled:true,openMode:"time",shade:true,shadeExit:"position",tempEntity:"sensor.daily_temperature",target:42,exitPosition:88});
-automations.push({id:"daily",...nativePolicy("cover.daily",upgraded,compileDaily("cover.daily",upgraded,k=>k),k=>k)});
-const guarded=nativePolicy("cover.guard",upgraded,compileDaily("cover.guard",upgraded,k=>k),k=>k);
+const dailyFixture=(id,changes={})=>{
+  const rules=dailyRules({shade:true,shadeExit:"position",tempEntity:"sensor.daily_temperature",
+    azEntity:"sensor.daily_azimuth",elEntity:"sensor.daily_elevation",target:42,exitPosition:100,...changes});
+  return {id,...nativePolicy("cover."+id,rules,compileDaily("cover."+id,rules,k=>k),k=>k)};
+};
+automations.push(dailyFixture("daily"),dailyFixture("daily_hold",{shadeExit:"hold"}),
+  dailyFixture("daily_sunset",{azEntity:"",elEntity:""}));
+const guarded=dailyFixture("guard",{exitPosition:88});
 for(const service of ["open_cover","close_cover"]){
   guarded.triggers.push({trigger:"event",event_type:"guard_test_"+service,id:service});
   const conditions=[{condition:"trigger",id:service}];

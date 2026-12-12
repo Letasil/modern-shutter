@@ -1,6 +1,7 @@
 // The regular HACS card owns the same per-cover automation as earlier releases.
 import {automationId,markerId,ensureShadeMarker} from "./native-helpers.js";
-import {dayTimes} from "../src/daily-automation.js";
+import {compile,dayTimes} from "./daily-automation.js";
+const SHADING_VERSION=1;
 export async function readNative(hass,cover,t){
   const path="config/automation/config/"+automationId(cover);
   let config;
@@ -23,20 +24,25 @@ export function displayedRules(config){
 }
 export function nativePolicy(cover,rules,plan,t){
   const marker=markerId(cover);
-  const target={entity_id:cover},tracked=!!plan.choices.shade_end?.service;
+  const target={entity_id:cover};
   const mark=active=>({action:"input_boolean.turn_"+(active?"on":"off"),target:{entity_id:marker}});
-  const choices=[];
+  const choices=[], checks=[];
   for(const [id,choice] of Object.entries(plan.choices)){
-    if(!choice.service)continue;
     const conditions=[{condition:"trigger",id}, {condition:"template",value_template:choice.when}];
-    if(tracked && ["shade","shade_end"].includes(id))conditions.push({condition:"state",entity_id:marker,state:id==="shade"?"off":"on"});
-    const sequence=[{action:"cover."+choice.service,target,data:choice.data}];
-    if(tracked)sequence.push(mark(id==="shade"));
+    checks.push({condition:"and",conditions:[...conditions]});
+    const sequence=[];
+    // Check the marker when the queued action runs. A trigger can arrive while a
+    // preceding action is still recording its shading state.
+    if(id==="shade" || id==="shade_end")conditions.push({condition:"state",entity_id:marker,state:id==="shade"?"off":"on"});
+    // Consume an exit even if the cover is unavailable or the window guard blocks the move.
+    if(id==="shade_end")sequence.push(mark(false));
+    if(choice.service)sequence.push({action:"cover."+choice.service,target,data:choice.data});
+    if(id==="shade")sequence.push(mark(true));
     choices.push({conditions,sequence});
   }
   return {alias:t("automationName")+" · "+cover,description:t("managed"),mode:"queued",initial_state:!!(rules.enabled||rules.shade),
-    variables:{msc_schema:1,msc_cover:cover,msc_rules:rules},triggers:plan.triggers.length?plan.triggers:[{trigger:"homeassistant",event:"start",id:"idle"}],
-    conditions:choices.length?[{condition:"or",conditions:choices.map(choice=>({condition:"and",conditions:choice.conditions}))}]:[],
+    variables:{msc_schema:1,msc_cover:cover,msc_rules:rules,msc_shading_version:SHADING_VERSION},triggers:plan.triggers.length?plan.triggers:[{trigger:"homeassistant",event:"start",id:"idle"}],
+    conditions:checks.length?[{condition:"or",conditions:checks}]:[],
     actions:choices.length?[{choose:choices}]:[{stop:t("off")}]};
 }
 export function ruleSignature(rules){
@@ -47,16 +53,20 @@ export function ruleSignature(rules){
   data.week=data.week.map((day,i)=>({...dayTimes(data,i),previous:!!day.previous}));
   return JSON.stringify(data);
 }
-export async function saveNative(panel,plan){
+export async function saveNative(panel){
   const {hass,cover,rules,t,original}=panel;
   if(JSON.stringify(await readNative(hass,cover,t))!==JSON.stringify(original))throw Error(t("conflict"));
   let config;
-  if(original && ruleSignature(rules)===panel.initialRules){
+  const unchanged=original && ruleSignature(rules)===panel.initialRules;
+  const upgrade=rules.shade && original?.variables.msc_shading_version!==SHADING_VERSION;
+  if(unchanged && !upgrade){
     config=structuredClone(original);
     config.variables.msc_rules.appearance=rules.appearance || {};
   }else{
+    const plan=compile(cover,rules,t);
     config=nativePolicy(cover,rules,plan,t);
-    if(plan.choices.shade_end?.service)await ensureShadeMarker(hass,cover,t);
+    if(plan.choices.shade)await ensureShadeMarker(hass,cover,t);
+    if(unchanged && typeof original.initial_state==="boolean")config.initial_state=original.initial_state;
   }
   const display=panel.displayConfig || {};
   let sensor=original?.variables?.msc_window_guard ?? null;
