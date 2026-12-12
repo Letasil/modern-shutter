@@ -1,6 +1,6 @@
 # Modern Shutter
 
-## Modern Shutter 3.0.2
+## Modern Shutter 3.0.3
 
 Die Beschattung fährt beim Auslösen einmal in die Beschattungsposition. Bis zum Ende der Beschattung bleibt eine anschließend von Hand gewählte Position erhalten. Beim Verlassen des Azimutbereichs oder spätestens bei Sonnenuntergang fährt der Rollladen einmal in die konfigurierte Endposition. Danach bleibt auch eine neue manuelle Position erhalten.
 
@@ -73,8 +73,6 @@ presets:
 | `window_background` | Standard `weather`. Fotomotive für Sonne, Wolken, Regen, Schnee, Abend, Berge, Meer und Nacht. `weather` folgt der Wetterentität, `auto` dem Sonnenstand. Eingebaute Fotos werden bei Verwendung von images.unsplash.com geladen. |
 | `weather_entity`, `animate_background` | Wetterquelle und Bewegung der Wettereffekte. Ein ausdrücklich im Dashboard gesetztes `animate_background` gilt auch bei abweichenden alten Einstellungen in den gespeicherten Regeln. Die Systemoption **Bewegung reduzieren** wird berücksichtigt. |
 | `backgroundImage` | Eigenes Bild, z. B. `/local/bilder/fenster.jpg`. Wird ohne ausgewähltes Motiv verwendet. |
-
-Funktionsreferenz für die Behangtypen und die Gruppensteuerung ist die [Modern Shutter Card von Oren Sharon](https://github.com/sharonoren1/modern-shutter-card). Die Kartenkennung dieses Projekts bleibt `custom:modern-shutter`.
 
 ## So sieht die Karte aus
 

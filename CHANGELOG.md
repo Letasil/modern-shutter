@@ -1,5 +1,9 @@
 # Changelog
 
+## Modern Shutter 3.0.3
+
+Fehlerbehebung in der Animation.
+
 ## Modern Shutter 3.0.2
 
 - Die Beschattung fährt pro Aktivierung einmal in die Beschattungsposition und merkt sich die Aktivierung auch bei **Position beibehalten**.
