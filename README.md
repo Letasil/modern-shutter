@@ -102,8 +102,6 @@ Die Browser-Screenshots zeigen die Karte und ihren Editor mit Beispieldaten. Im 
 
 Für dieses Projekt das benutzerdefinierte Repository **Letasil/modern-shutter** als Typ **Dashboard** hinzufügen und **Modern Shutter** installieren. Die Dashboard-Ressource heißt `/hacsfiles/modern-shutter/modern-shutter.js`. Beim Wechsel von Letasils Modern Shutter Card in der vorhandenen Kartenkonfiguration nur `type: custom:modern-shutter-card` durch `type: custom:modern-shutter` ersetzen. Die bisherigen Entitäten und die auf Home Assistant gespeicherten Fahrregeln von Letasil werden weiterverwendet.
 
-Das Repository `sharonoren1/modern-shutter-card` ist ein eigenständiges Projekt. Beim Wechsel von dort die neue Karte im Katalog auswählen und die eigene Cover-Entität zuweisen.
-
 ## Installation
 
 ### Manuell aus dem Projektstand

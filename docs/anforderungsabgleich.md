@@ -1,6 +1,6 @@
 # Funktionsinventar und Abgleich
 
-Grundlage ist der veröffentlichte Commit `43812c8` von Letasil/modern-shutter (2.1.0). Die frühere Adresse Letasil/Modern-Shutter-Card liefert beim Abruf 404. Verglichen wurden das Kartenmodul von sharonoren1/modern-shutter-card (Blob `91eb42e`, 1.9.4), die Glasgestaltung von Modern Thermostat und dessen neun Sprachkataloge. Das kleine Symbol im Kartenkopf mit dem zentrierten Prozentfeld entspricht Letasils Darstellung in 1.9.6.
+Grundlage ist der veröffentlichte Commit `43812c8` von Letasil/modern-shutter (2.1.0). Die frühere Adresse Letasil/Modern-Shutter-Card liefert beim Abruf 404. Verglichen wurden die Glasgestaltung von Modern Thermostat und dessen neun Sprachkataloge. Das kleine Symbol im Kartenkopf mit dem zentrierten Prozentfeld entspricht Letasils Darstellung in 1.9.6.
 
 | Anforderung / vorhandene Funktion | Befund vor der Änderung | Nachweis bzw. erforderliche Korrektur |
 |---|---|---|
