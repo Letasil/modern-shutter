@@ -15,6 +15,7 @@ class ModernShutterEditor extends HTMLElement {
     const changed = !this._hass || (this._hass.locale?.language || this._hass.language) !== (value.locale?.language || value.language);
     this._hass = value;
     if (changed) this.draw();
+    else for(const picker of this.shadowRoot.querySelectorAll("ha-entity-picker"))picker.hass=value;
   }
   draw() {
     const h = this._hass, c = this.config;
@@ -76,11 +77,12 @@ class ModernShutterEditor extends HTMLElement {
       this.shadowRoot.querySelector(".editor-panels").append(details);
       details.ontoggle=()=>{
         if (!details.open || details.querySelector("modern-shutter-rule-form")) return;
-        if (validEntity(c.entity,["cover"])) {
+        const config=this.config;
+        if (validEntity(config.entity,["cover"])) {
           const panel=document.createElement("modern-shutter-rule-form");details.append(panel);
-          panel.displayConfig=c;
-          panel.animationInDashboard=typeof c.animate_background==="boolean";
-          panel.setup(this._hass,c.entity,view);
+          panel.displayConfig=config;
+          panel.animationInDashboard=typeof config.animate_background==="boolean";
+          panel.setup(this._hass,config.entity,view);
         } else if (!details.querySelector("p")) {
           const message=document.createElement("p");message.textContent=t("chooseCover");details.append(message);
         }

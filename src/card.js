@@ -1,3 +1,7 @@
+const weatherObserver=typeof IntersectionObserver==="function" ? new IntersectionObserver(entries=>{
+  for(const entry of entries)entry.target.toggleAttribute("data-weather-offscreen",!entry.isIntersecting);
+}) : null;
+
 class ModernShutterCard extends HTMLElement {
   static getConfigElement() { return document.createElement("modern-shutter-editor"); }
   static getStubConfig(hass) {
@@ -8,11 +12,13 @@ class ModernShutterCard extends HTMLElement {
   }
   set preview(value){this.toggleAttribute("preview",!!value);}
   connectedCallback(){
+    weatherObserver?.observe(this);
     this.update();
     for(let node=this.parentNode;node;node=node.parentNode||node.host){
       if(["hui-card-preview","hui-card-picker"].includes(node.localName)){this.setAttribute("preview","");break;}
     }
   }
+  disconnectedCallback(){weatherObserver?.unobserve(this);}
   getGridOptions() { return {columns:6, min_columns:3, rows:"auto"}; }
   feedback(kind) {
     this.dispatchEvent(new CustomEvent("haptic",{detail:kind,bubbles:true,composed:true}));
@@ -137,7 +143,7 @@ class ModernShutterCard extends HTMLElement {
     const combined=c.show_buttons!==false && presets.length>0;
     root.innerHTML = `<style>${styles}</style><ha-card><main><header><div class="icon-reading"><ha-icon></ha-icon><bdi class="amount"></bdi></div><h2></h2><span class="window-status" hidden></span>
       <div class="menu-tools">${[["schedule","clock-outline"],["settings","cog-outline"]].map(([key,icon])=>`<button class="tool" data-menu="${key}" aria-label="${esc(t(key))}" title="${esc(t(key))}"><ha-icon aria-hidden="true" icon="mdi:${icon}"></ha-icon></button>`).join("")}</div></header>
-      <div class="stage"><div class="shutter" role="slider" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(t("position"))}"><div class="pane"><img class="backdrop-image" alt="" hidden></div><div class="roller-head"></div><div class="slats"></div></div></div><div class="extras"></div>
+      <div class="stage"><div class="shutter" role="slider" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(t("position"))}"><div class="pane"><img class="backdrop-image" alt="" hidden><span class="weather-layer weather-back" aria-hidden="true"></span><span class="weather-layer weather-front" aria-hidden="true"></span></div><div class="roller-head"></div><div class="slats"></div></div></div><div class="extras"></div>
       <div class="state"></div><output role="status"></output><div class="controls">${[["open","chevron-up","open_cover"],["stop","stop","stop_cover"],["close","chevron-down","close_cover"]].map(([key,icon,svc])=>`<button data-svc="${svc}" title="${esc(t(key))}" aria-label="${esc(t(key))}"><ha-icon icon="mdi:${icon}"></ha-icon>${combined || c.labels===false?"":esc(t(key))}</button>`).join("")}</div></main></ha-card>
       <dialog><header><h2></h2><button class="tool" title="${esc(t("dismiss"))}" aria-label="${esc(t("dismiss"))}"><ha-icon icon="mdi:close"></ha-icon></button></header><div class="metrics"></div><section></section></dialog>`;
     const extras=root.querySelector(".extras");

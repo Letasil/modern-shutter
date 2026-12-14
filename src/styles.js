@@ -18,6 +18,12 @@ fieldset{border:0;padding:0;margin:0;min-width:0}h4{margin:18px 0 8px;font-size:
 
 @media(prefers-reduced-motion:reduce){.blind{transition:none}}
 
+.entity-dropdown{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}
+.entity-dropdown>button{width:44px;min-height:44px;padding:0}
+.entity-dropdown>[role=listbox]{grid-column:1/-1;max-block-size:12rem;overflow:auto;overscroll-behavior:contain}
+.entity-dropdown [role=option]{display:block;width:100%;min-height:44px;text-align:start;padding:6px 10px;overflow-wrap:anywhere;backdrop-filter:none}
+.entity-dropdown [role=option]:is([data-active],[aria-selected=true]){background:color-mix(in srgb,var(--accent) 25%,transparent)}
+
 [hidden]{display:none!important}header h2{flex:1}.tool{display:grid;place-items:center;min-height:38px;min-width:38px;padding:5px;border-radius:8px;--mdc-icon-size:19px}
 .shutter[data-unknown] .slats{visibility:hidden}.controls{direction:ltr}.menu-tools{display:flex;gap:3px;align-self:end;margin-inline-start:3px}.controls .menu-tools .tool{width:36px;height:40px;min-width:0;min-height:0;flex:none;padding:0;border-radius:12px;--mdc-icon-size:18px}.controls>[data-svc]{padding-inline:3px}.controls{justify-content:flex-end}
 ha-card{container-type:inline-size;isolation:isolate}main{position:relative}
@@ -70,46 +76,56 @@ button{transition:background .18s,box-shadow .18s,transform .12s}button:enabled:
 .pane[data-scene=sea],.pane[data-scene=lake],.pane[data-scene=waterfall]{background:linear-gradient(170deg,#a5c9d4,#8cc2c5 54%,#538994 60%,#3f6b83)}
 
 .pane{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}.pane .backdrop-image{opacity:1}.shutter[data-grid=true]:before{z-index:1}.slats{z-index:2}
-/* Only transparent atmospheric layers move; the photograph and frame stay fixed. */
-.pane:is([data-effect=rainy],[data-effect=snowy],[data-effect=night],[data-effect=cloudy],[data-effect=sky],[data-effect=fog],[data-effect=hail],[data-effect=sleet])::after,
-.pane:is([data-effect=snowy],[data-effect=sleet],[data-effect=night])::before{
- content:"";position:absolute;inset:-90px;pointer-events:none;z-index:1
-}
-.pane:is([data-effect=rainy],[data-effect=sleet])::after{
- background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='73' height='67' viewBox='0 0 73 67'%3E%3Cpath d='M8 5l-2 8m28 11-2 9m25 15-3 12' stroke='%23deefff' stroke-opacity='.67' stroke-linecap='round'/%3E%3Cpath d='M15 42l-1 5m31-44-2 7m22 13-1 5' stroke='%23fff' stroke-opacity='.34'/%3E%3C/svg%3E") repeat;
+/* Keep the animations on two bounded layers over the stationary photo. */
+.weather-layer{display:none;position:absolute;inset:0;pointer-events:none;z-index:1}
+.pane:is([data-effect=rainy],[data-effect=snowy],[data-effect=night],[data-effect=cloudy],[data-effect=sky],[data-effect=fog],[data-effect=hail],[data-effect=sleet]) .weather-front,
+.pane:is([data-effect=snowy],[data-effect=sleet],[data-effect=night]) .weather-back{display:block}
+.pane:is([data-effect=rainy],[data-effect=sleet]) .weather-front{
+ inset:-67px 0 0;
+ background-image:radial-gradient(ellipse 1px 5px at 9% 15%,#deefffd6 40%,transparent 100%),
+   radial-gradient(ellipse 1px 6px at 45% 36%,#deefffac 40%,transparent 100%),
+   radial-gradient(ellipse .8px 4px at 83% 57%,#fffa 40%,transparent 100%),
+   radial-gradient(ellipse .6px 3px at 63% 86%,#fff7 40%,transparent 100%);
+ background-size:73px 67px;
  animation:pane-rain .65s linear infinite
 }
-.pane[data-weather=pouring]::after{background-size:49px 67px;animation-duration:.42s}
-.pane:is([data-effect=snowy],[data-effect=sleet],[data-effect=hail])::after,
-.pane:is([data-effect=snowy],[data-effect=sleet])::before{
+.pane[data-weather=pouring] .weather-front{background-size:49px 67px;animation-duration:.42s}
+.pane:is([data-effect=snowy],[data-effect=sleet],[data-effect=hail]){
  --flakes:radial-gradient(circle at 8% 12%,#fff 1px,transparent 2.2px),radial-gradient(circle at 71% 67%,#ffffffe0 1.6px,transparent 2.5px),radial-gradient(circle at 41% 42%,#fff9 .7px,transparent 1.4px)
 }
-.pane:is([data-effect=snowy],[data-effect=hail])::after{background-image:var(--flakes); background-size:61px 77px;animation:pane-snow 2.6s linear infinite}
-.pane:is([data-effect=snowy],[data-effect=sleet])::before{background-image:var(--flakes);background-size:88px 83px;opacity:.62;animation:pane-flurries 4.1s linear infinite}
-.pane[data-effect=hail]::after{animation-duration:.55s}
-.pane[data-effect=night]::after,.pane[data-effect=night]::before{
+.pane:is([data-effect=snowy],[data-effect=hail]) .weather-front{
+ inset:-77px 0 0 -5px;background-image:var(--flakes);background-size:61px 77px;animation:pane-snow 2.6s linear infinite
+}
+.pane:is([data-effect=snowy],[data-effect=sleet]) .weather-back{
+ inset:-83px -8px 0 0;background-image:var(--flakes);background-size:88px 83px;opacity:.62;animation:pane-flurries 4.1s linear infinite
+}
+.pane[data-effect=night] .weather-layer{
  background:radial-gradient(circle at 25% 35%,#fff 1px,transparent 2px) 0 0/67px 71px;
  animation:pane-glow 2.8s ease-in-out infinite alternate
 }
-.pane[data-effect=night]::before{background-position:27px 19px;background-size:89px 81px;animation-duration:1.9s;animation-delay:-.8s}
-.pane:is([data-effect=cloudy],[data-effect=sky],[data-effect=fog])::after{
+.pane[data-effect=night] .weather-back{background-position:27px 19px;background-size:89px 81px;animation-duration:1.9s;animation-delay:-.8s}
+.pane:is([data-effect=cloudy],[data-effect=sky],[data-effect=fog]) .weather-front{
  inset:0 -240px 0 0;
- background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='125' viewBox='0 0 240 125'%3E%3Cdefs%3E%3Cfilter id='c' x='-25%25' y='-45%25' width='150%25' height='190%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.034 .059' numOctaves='3' seed='7' result='noise'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='noise' scale='27'/%3E%3CfeGaussianBlur stdDeviation='2.4'/%3E%3C/filter%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23fff' stop-opacity='.88'/%3E%3Cstop offset='1' stop-color='%23aab6c7' stop-opacity='.48'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='url(%23g)' filter='url(%23c)'%3E%3Cpath d='M17 49q8-11 20-9 4-16 20-14 8-20 27-9 11 5 10 14 16-2 23 10 13-2 23 9-48 12-123-1Z'/%3E%3Cpath opacity='.7' d='M147 83q7-9 18-9 7-14 22-10 10-10 21 3 12 0 18 13-33 10-79 3Z'/%3E%3C/g%3E%3C/svg%3E");
+ background-image:radial-gradient(ellipse 52px 15% at 25% 34%,#f1f5fadd,transparent),
+   radial-gradient(ellipse 32px 19% at 24% 26%,#f5f8fcd9,transparent),
+   radial-gradient(ellipse 35px 13% at 37% 36%,#f4f6fcab,transparent),
+   radial-gradient(ellipse 41px 13% at 73% 61%,#e0e7f2c2,transparent),
+   radial-gradient(ellipse 28px 17% at 77% 55%,#f9fcffb0,transparent);
  background-repeat:repeat-x;background-size:240px 85%;background-position:left 20%;
  animation:pane-clouds 34s linear infinite
 }
-.pane[data-weather=partlycloudy]::after{opacity:.68}
-.pane:is([data-weather=windy],[data-weather=windy-variant])::after{animation-duration:17s}
-.pane[data-effect=fog]::after{filter:blur(8px);background-size:240px 135%;opacity:.8}
+.pane[data-weather=partlycloudy] .weather-front{opacity:.68}
+.pane:is([data-weather=windy],[data-weather=windy-variant]) .weather-front{animation-duration:17s}
+.pane[data-effect=fog] .weather-front{background-size:240px 135%;opacity:.8}
 .pane[data-weather=fog]{background:linear-gradient(#c0c6cb,#a4adb3)}
 .pane[data-weather=fog] img{opacity:.28}
 .pane:is([data-weather=lightning],[data-weather=lightning-rainy],[data-weather=pouring]) img{filter:brightness(.72)}
-.pane[data-motion=off]::before,.pane[data-motion=off]::after{animation-play-state:paused}
+:host([data-weather-offscreen]) .weather-layer,.pane[data-motion=off] .weather-layer{animation-play-state:paused}
 @keyframes pane-glow{from{opacity:.13}to{opacity:.9}}
-@keyframes pane-rain{to{transform:translateY(67px)}}
-@keyframes pane-snow{50%{transform:translate(5px,38.5px)}to{transform:translate(0,77px)}}
-@keyframes pane-flurries{50%{transform:translate(-8px,41.5px)}to{transform:translate(0,83px)}}
-@keyframes pane-clouds{to{transform:translateX(-240px)}}
+@keyframes pane-rain{to{transform:translate3d(0,67px,0)}}
+@keyframes pane-snow{50%{transform:translate3d(5px,38.5px,0)}to{transform:translate3d(0,77px,0)}}
+@keyframes pane-flurries{50%{transform:translate3d(-8px,41.5px,0)}to{transform:translate3d(0,83px,0)}}
+@keyframes pane-clouds{to{transform:translate3d(-240px,0,0)}}
 
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 

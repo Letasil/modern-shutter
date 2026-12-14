@@ -1,10 +1,12 @@
 # Modern Shutter
 
-## Modern Shutter 3.0.3
+## Modern Shutter 3.0.4
+
+Die Entitätsauswahl bleibt in den Kartenmenüs sichtbar und lässt sich mit Touch, Maus oder Tastatur bedienen. Wettereffekte laufen auch bei blockierten Bildquellen. Karten außerhalb des sichtbaren Bereichs pausieren ihre Wetteranimationen.
 
 Die Beschattung fährt beim Auslösen einmal in die Beschattungsposition. Bis zum Ende der Beschattung bleibt eine anschließend von Hand gewählte Position erhalten. Beim Verlassen des Azimutbereichs oder spätestens bei Sonnenuntergang fährt der Rollladen einmal in die konfigurierte Endposition. Danach bleibt auch eine neue manuelle Position erhalten.
 
-**Nach dem HACS-Update:** Bei bestehender Beschattung einmal **Regeln in Home Assistant speichern**, damit Home Assistant die aktualisierte Automatik übernimmt.
+**Beim Wechsel von v3.0.1 oder älter:** Bei bestehender Beschattung einmal **Regeln in Home Assistant speichern**, damit Home Assistant die seit v3.0.2 gültige Automatik übernimmt.
 
 Das Foto im Fenster steht still. Transparente Wolken ziehen im Himmel, Schneeflocken fallen in zwei Ebenen, Regentropfen fallen vor dem Motiv und Sterne funkeln bei klarer Nacht. Eigene Fotos und Landschaftsmotive ohne Wettereffekt bleiben ruhig. Bei ausgeschalteter Hintergrundanimation oder reduzierter Bewegung bleibt die Wetterszene statisch.
 
@@ -217,7 +219,9 @@ npm run build
 npm test
 ```
 
-Ein geprüfter Merge nach `main` mit Commit-Titel beginnend mit `[release] ` veröffentlicht die Paketversion. Alternativ löst ein passender Versionstag den Release-Workflow aus. Für Folgeversionen zuerst den Changelog ergänzen, dann bei sauberem Arbeitsbaum beispielsweise `npm version patch` und `git push --follow-tags` ausführen. Für kompatible Funktionszuwächse `minor`, für inkompatible Änderungen `major` wählen. Der npm-Versionshook aktualisiert Manifest und Bundle automatisch. Der Workflow prüft Tag, Build und Tests und hängt `modern-shutter.js` an das GitHub-Release an. HACS liest die Version aus dem veröffentlichten Release-Tag. Das Manifest führt sie im unterstützten Anzeigenamen.
+Vor der Freigabe den Build, die HACS-Installation und das Upgrade mit einer bestehenden Karte prüfen. Zum Regressionstest gehören der visuelle Editor, YAML, Live-Vorschau, Auswahllisten, Rollladensteuerung und Wetterdarstellung auf Desktop, Smartphone und Tablet. Die Release-Prüfung umfasst Chromium, WebKit und Home Assistant Core. Bei einem gemeldeten Gerätefehler gehört die Nachprüfung auf dem betroffenen Gerät zur Freigabe.
+
+Nach bestandenen Prüfungen die Versionsnummer und die Release-Notizen aktualisieren. Ein geprüfter Merge nach `main` mit Commit-Titel beginnend mit `[release] ` veröffentlicht die Paketversion. Alternativ löst ein passender Versionstag den Release-Workflow aus. Der npm-Versionshook aktualisiert Manifest und Bundle. Der Workflow prüft Tag, Build und Tests und hängt `modern-shutter.js` an das GitHub-Release an. HACS liest die Version aus dem veröffentlichten Release-Tag.
 
 ## English quick start
 

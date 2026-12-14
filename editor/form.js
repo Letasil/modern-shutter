@@ -1,3 +1,108 @@
+let entityListId=0;
+function insideNativeDialog(element) {
+  for(let node=element;node;node=node.parentNode || node.host){
+    if(node.localName==="dialog")return true;
+  }
+  return false;
+}
+
+function entityDropdown(hass, parent, model, key, domains, onChange, caption) {
+  const control=document.createElement("div"), input=document.createElement("input");
+  const toggle=document.createElement("button"), list=document.createElement("div");
+  const t=translator(hass), name=t(key);
+  const entities=Object.entries(hass.states).filter(([id])=>validEntity(id,domains));
+  let value=model[key] || "", active=-1;
+  control.className="entity-dropdown";
+  input.value=value;
+  input.autocomplete="off";
+  input.setAttribute("role","combobox");
+  input.setAttribute("aria-autocomplete","list");
+  toggle.type="button";
+  toggle.textContent="▾";
+  toggle.setAttribute("aria-haspopup","listbox");
+  list.id="msc-entities-"+ ++entityListId;
+  list.setAttribute("role","listbox");
+  list.setAttribute("aria-label",name);
+  const expand=expanded=>{
+    list.hidden=!expanded;
+    for(const element of [input,toggle])element.setAttribute("aria-expanded",expanded);
+    if(!expanded)input.removeAttribute("aria-activedescendant");
+  };
+  for(const element of [input,toggle]){
+    element.setAttribute("aria-label",name);
+    element.setAttribute("aria-controls",list.id);
+  }
+  const render=query=>{
+    const search=query.trim().toLowerCase();
+    active=-1;
+    input.removeAttribute("aria-activedescendant");
+    const choices=[["",t("off")],...entities.map(([id,state])=>[id,state.attributes?.friendly_name || id])
+      .filter(([id,label])=>id.includes(search) || label.toLowerCase().includes(search))];
+    list.replaceChildren(...choices.map(([id,label],index)=>{
+      const option=document.createElement("button");
+      option.id=list.id+"-"+index;
+      option.type="button";
+      option.tabIndex=-1;
+      option.setAttribute("role","option");
+      option.setAttribute("aria-selected",String(id===value));
+      option.dataset.entity=id;
+      option.textContent=label===id || !id?label:label+" · "+id;
+      return option;
+    }));
+    expand(true);
+  };
+  const commit=next=>{
+    expand(false);
+    input.value=next;
+    if(next===value)return;
+    value=next;
+    onChange(key,next);
+  };
+  const acceptText=()=>{
+    const next=input.value.trim();
+    commit(!next || validEntity(next,domains)?next:value);
+  };
+  toggle.onclick=()=>{
+    toggle.focus({preventScroll:true});
+    if(list.hidden)render("");else acceptText();
+  };
+  input.onclick=()=>{if(list.hidden)render("");};
+  input.onfocus=()=>render(input.value===value?"":input.value);
+  input.oninput=()=>render(input.value);
+  list.onmousedown=event=>{
+    if(event.target.closest("[data-entity]"))event.preventDefault();
+  };
+  list.onclick=event=>{
+    const option=event.target.closest("[data-entity]");
+    if(option)commit(option.dataset.entity);
+  };
+  control.onfocusout=event=>{if(!control.contains(event.relatedTarget) && !list.hidden)acceptText();};
+  control.onkeydown=event=>{
+    if(event.key==="Escape" && !list.hidden){
+      event.preventDefault();event.stopPropagation();commit(value);
+    }else if(event.target===input && (event.key==="ArrowDown" || event.key==="ArrowUp")){
+      event.preventDefault();
+      if(list.hidden)render("");
+      list.children[active]?.removeAttribute("data-active");
+      active=Math.min(list.children.length-1,Math.max(0,active+(event.key==="ArrowDown"?1:-1)));
+      const option=list.children[active];
+      option.setAttribute("data-active","");
+      input.setAttribute("aria-activedescendant",option.id);
+      option.scrollIntoView({block:"nearest"});
+    }else if(event.key==="Enter" && event.target===input){
+      event.preventDefault();
+      if(!list.hidden && active>=0)commit(list.children[active].dataset.entity);
+      else acceptText();
+    }
+  };
+  expand(false);
+  control.append(input,toggle,list);
+  const field=document.createElement("div");
+  field.className="field";
+  field.append(caption,control);
+  parent.append(field);
+}
+
 // Shared accessible controls for the dashboard and visual editor.
 function field(hass, parent, model, key, spec, onChange) {
   const t = translator(hass);
@@ -23,7 +128,14 @@ function field(hass, parent, model, key, spec, onChange) {
     input.oninput=update;input.onchange=()=>{update();onChange(key,decode(input.valueAsNumber));};
     caption.append(" ",readout);label.append(input);parent.append(label);return;
   }
-  const picker = kind === "entity" && customElements.get("ha-entity-picker");
+  // The HA combo box can place its overlay in the body, which is inert
+  // while a native card dialog is modal.
+  const picker = kind === "entity" && customElements.get("ha-entity-picker")
+    && !insideNativeDialog(parent);
+  if(kind==="entity" && !picker){
+    entityDropdown(hass,parent,model,key,args,onChange,caption);
+    return;
+  }
   const input = document.createElement(picker ? "ha-entity-picker" : kind === "select" ? "select" : "input");
   input.setAttribute("aria-label", t(key));
   if (picker) {
@@ -38,17 +150,8 @@ function field(hass, parent, model, key, spec, onChange) {
   } else {
     if (kind === "select") {
       for (const value of args) input.add(new Option(t(["openMode","closeMode"].includes(key) && ["sun","reverseSun"].includes(value) ? key+(value === "sun" ? "Sun" : "ReverseSun") : key === "shadeExit" && value === "position" ? "setExit" : value), value));
-    } else if (kind === "entity") {
-      const list = document.createElement("datalist");
-      list.id = "entities-" + key;
-      for (const [id,state] of Object.entries(hass.states)) {
-        if (validEntity(id,args)) list.append(new Option(state.attributes.friendly_name || id,id));
-      }
-      input.setAttribute("list",list.id);
-      label.append(list);
     } else {
       input.type = kind;
-
     }
     if (kind === "checkbox") {
       input.checked = !!model[key];

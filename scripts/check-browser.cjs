@@ -17,6 +17,7 @@ const puppeteer = require("puppeteer-core");
       const h={language:"de",user:{is_admin:true},states:{
         [id]:{entity_id:id,state:"open",attributes:{current_position:65,supported_features:15}},
         "sensor.outdoor":{entity_id:"sensor.outdoor",state:"29",attributes:{}},
+        "sun.sun":{entity_id:"sun.sun",state:"above_horizon",attributes:{azimuth:180}},
         "weather.home":{entity_id:"weather.home",state:"sunny",attributes:{temperature:22,temperature_unit:"°C"}}
       }, callService:(...args)=>calls.push(args),
         callApi:async(method,path,body)=>{
@@ -42,11 +43,24 @@ const puppeteer = require("puppeteer-core");
       const panel=root.querySelector("modern-shutter-rule-form").shadowRoot;
       const get = label=>panel.querySelector('[aria-label="'+label+'"]');
       function edit(label,value){const el=get(label);el.value=value;el.dispatchEvent(new Event("input"));el.dispatchEvent(new Event("change"));}
+      function choose(root,label,value){
+        const dropdown=root.querySelector('input[aria-label="'+label+'"]').closest(".entity-dropdown");
+        dropdown.querySelector("button").click();
+        dropdown.querySelector('[data-entity="'+value+'"]').click();
+      }
+      function options(root,label){
+        const dropdown=root.querySelector('input[aria-label="'+label+'"]').closest(".entity-dropdown");
+        const toggle=dropdown.querySelector("button");
+        toggle.click();
+        const entities=[...dropdown.querySelectorAll("[data-entity]")].map(x=>x.dataset.entity).filter(Boolean);
+        toggle.click();
+        return entities;
+      }
       get("Beschattung aktiviert").click();
       edit("Beschattung nach","combined");
       if(get("Sonnenhöhe über (°)") || get("Helligkeitssensor"))throw Error("Unexpected azimuth inputs");
-      edit("Außentemperaturquelle","sensor.outdoor");
-      edit("Azimutquelle","sun.sun");
+      choose(panel,"Außentemperaturquelle","sensor.outdoor");
+      choose(panel,"Azimutquelle","sun.sun");
       edit("Nach Verlassen des Sonnenbereichs","position");edit("Endposition (% offen)","85");
       panel.querySelector(".apply").click();
       await until(()=>panel.querySelector("output").textContent);
@@ -58,12 +72,12 @@ const puppeteer = require("puppeteer-core");
       const legacyEditor=card.constructor.getConfigElement();legacyEditor.setConfig({entity:id,temperature:"weather.home"});legacyEditor.hass=h;document.body.append(legacyEditor);
       return {calls,errors,helper:created.id,width:document.documentElement.scrollWidth,
         target:reopened.querySelector('[aria-label="Endposition (% offen)"]').value,rule:config.variables.msc_rules,
-        weatherSelectors:editor.shadowRoot.querySelectorAll('input[list="entities-weather_entity"]').length,
-        ruleWeatherSelectors:reopened.querySelectorAll('input[list="entities-weather_entity"]').length,
-        temperatureDomains:[...editor.shadowRoot.querySelector("#entities-temperature").options].map(x=>x.value),
-        tempDomains:[...reopened.querySelector("#entities-tempEntity").options].map(x=>x.value),
+        weatherSelectors:editor.shadowRoot.querySelectorAll('input[aria-label="Aktuelles Wetter (Entität)"]').length,
+        ruleWeatherSelectors:reopened.querySelectorAll('input[aria-label="Aktuelles Wetter (Entität)"]').length,
+        temperatureDomains:options(editor.shadowRoot,"Temperatur"),
+        tempDomains:options(reopened,"Außentemperaturquelle"),
         migratedWeather:legacyEditor.config.weather_entity,migratedTemperature:legacyEditor.config.temperature,
-        migratedWeatherSelectors:legacyEditor.shadowRoot.querySelectorAll('input[list="entities-weather_entity"]').length};
+        migratedWeatherSelectors:legacyEditor.shadowRoot.querySelectorAll('input[aria-label="Aktuelles Wetter (Entität)"]').length};
     });
     assert.equal(result.width,360);assert.deepEqual(result.errors,[]);
     assert.equal(result.weatherSelectors,1);assert.equal(result.ruleWeatherSelectors,0);
@@ -143,7 +157,7 @@ const puppeteer = require("puppeteer-core");
         states["weather.home"]={entity_id:"weather.home",state:weather,attributes:{}};
         c.hass={language:"de",states};seen.add(image().src);
         if(image().parentElement.dataset.effect!==weather || !image().closest(".shutter"))throw Error("Weather effect placement");
-        if(getComputedStyle(image().parentElement,"::after").animationName!==({sunny:"none",rainy:"pane-rain",cloudy:"pane-clouds",snowy:"pane-snow"})[weather])throw Error("Missing scene animation");
+        if(getComputedStyle(image().parentElement.querySelector(".weather-front")).animationName!==({sunny:"none",rainy:"pane-rain",cloudy:"pane-clouds",snowy:"pane-snow"})[weather])throw Error("Missing scene animation");
       }
       if(seen.size!==4 || image().parentElement.dataset.motion!=="on")throw Error("Weather photo selection");
       for(const rising of [true,false]){
@@ -186,13 +200,13 @@ const puppeteer = require("puppeteer-core");
     });
     await page.waitForFunction(()=>motionSample.ruleActive===true);
     await page.evaluate(()=>motionSample.scrollIntoView());
-    const initial=await page.evaluate(()=>getComputedStyle(motionSample.shadowRoot.querySelector(".pane"),"::after").transform);
+    const initial=await page.evaluate(()=>getComputedStyle(motionSample.shadowRoot.querySelector(".weather-front")).transform);
     await page.waitForFunction(initial=>{
-      const {animationName,animationPlayState,transform}=getComputedStyle(motionSample.shadowRoot.querySelector(".pane"),"::after");
+      const {animationName,animationPlayState,transform}=getComputedStyle(motionSample.shadowRoot.querySelector(".weather-front"));
       return animationName==="pane-rain" && animationPlayState==="running" && transform!==initial;
     },{timeout:5000},initial);
     await page.emulateMediaFeatures([{name:"prefers-reduced-motion",value:"reduce"}]);
-    assert.equal(await page.evaluate(()=>getComputedStyle(motionSample.shadowRoot.querySelector(".pane"),"::after").animationName),"none");
+    assert.equal(await page.evaluate(()=>getComputedStyle(motionSample.shadowRoot.querySelector(".weather-front")).animationName),"none");
     await page.setViewport({width:1280,height:840});
     await page.setContent("<main></main>");
     await page.addScriptTag({path:modulePath});
@@ -282,7 +296,7 @@ const puppeteer = require("puppeteer-core");
         return pane;
       },scene);
       const read=()=>page.evaluate(p=>{
-        const overlay=getComputedStyle(p,"::after"),photo=getComputedStyle(p.querySelector("img")),rect=p.getBoundingClientRect();
+        const overlay=getComputedStyle(p.querySelector(".weather-front")),photo=getComputedStyle(p.querySelector("img")),rect=p.getBoundingClientRect();
         return [overlay.transform,overlay.opacity,photo.transform,rect.x,rect.y,rect.width,rect.height];
       },pane);
       const a=await read(),before=await pane.asElement().screenshot();

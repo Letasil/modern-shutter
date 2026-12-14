@@ -1,5 +1,12 @@
 # Changelog
 
+## Modern Shutter 3.0.4
+
+- Die Entitätsauswahl in modalen Kartenmenüs lässt sich wieder mit Touch, Maus und Tastatur bedienen.
+- Wettereffekte bleiben bei blockierten Bildquellen sichtbar und pausieren bei Karten außerhalb des sichtbaren Bereichs.
+- Die Release-Prüfung testet Editor, Rollladensteuerung und Wettervorschau in Desktop-, Android-, iPhone- und iPad-Browserprofilen.
+- Beim Upgrade von 3.0.3 werden die vorhandene Karte und ihre gespeicherten Regeln direkt weiterverwendet.
+
 ## Modern Shutter 3.0.3
 
 Fehlerbehebung in der Animation.
