@@ -79,6 +79,23 @@ const puppeteer = require("puppeteer-core");
         migratedWeather:legacyEditor.config.weather_entity,migratedTemperature:legacyEditor.config.temperature,
         migratedWeatherSelectors:legacyEditor.shadowRoot.querySelectorAll('input[aria-label="Aktuelles Wetter (Entität)"]').length};
     });
+    // HA pickers may be registered after the editor has already been used.
+    // Updating an existing control must allow returning to its original value.
+    await page.evaluate(() => {
+      customElements.define("ha-entity-picker",class extends HTMLElement {});
+      const editor=card.constructor.getConfigElement();
+      editor.setConfig({entity:"cover.office",temperature:"sensor.original"});
+      editor.hass={language:"en",states:{}};
+      document.body.append(editor);
+      const picker=[...editor.shadowRoot.querySelectorAll("ha-entity-picker")].find(el=>el.value==="sensor.original");
+      const changes=[];
+      editor.addEventListener("config-changed",e=>changes.push(e.detail.config.temperature));
+      for(const value of ["sensor.other","sensor.other","sensor.original",undefined,"sensor.original"]){
+        picker.dispatchEvent(new CustomEvent("value-changed",{detail:{value}}));
+      }
+      if(changes.join("|")!=="sensor.other|sensor.original||sensor.original")throw Error("Stale HA picker value");
+      editor.remove();
+    });
     assert.equal(result.width,360);assert.deepEqual(result.errors,[]);
     assert.equal(result.weatherSelectors,1);assert.equal(result.ruleWeatherSelectors,0);
     assert.deepEqual(result.temperatureDomains,["sensor.outdoor"]);

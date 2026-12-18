@@ -62,6 +62,9 @@ function entityDropdown(hass, parent, model, key, domains, onChange, caption) {
     const next=input.value.trim();
     commit(!next || validEntity(next,domains)?next:value);
   };
+  // Keep the text field focused until the button click, including browsers
+  // where clicking a button would otherwise blur to the document.
+  toggle.onmousedown=event=>event.preventDefault();
   toggle.onclick=()=>{
     toggle.focus({preventScroll:true});
     if(list.hidden)render("");else acceptText();
@@ -76,14 +79,19 @@ function entityDropdown(hass, parent, model, key, domains, onChange, caption) {
     const option=event.target.closest("[data-entity]");
     if(option)commit(option.dataset.entity);
   };
-  control.onfocusout=event=>{if(!control.contains(event.relatedTarget) && !list.hidden)acceptText();};
+  // focusout bubbles, but onfocusout is not a portable handler property.
+  control.addEventListener("focusout",event=>{
+    if(!control.contains(event.relatedTarget) && !list.hidden)acceptText();
+  });
   control.onkeydown=event=>{
     if(event.key==="Escape" && !list.hidden){
       event.preventDefault();event.stopPropagation();commit(value);
-    }else if(event.target===input && (event.key==="ArrowDown" || event.key==="ArrowUp")){
+    }else if(event.key==="ArrowDown" || event.key==="ArrowUp"){
       event.preventDefault();
+      if(event.target===toggle)input.focus({preventScroll:true});
       if(list.hidden)render("");
       list.children[active]?.removeAttribute("data-active");
+      if(active<0 && event.key==="ArrowUp")active=list.children.length;
       active=Math.min(list.children.length-1,Math.max(0,active+(event.key==="ArrowDown"?1:-1)));
       const option=list.children[active];
       option.setAttribute("data-active","");
@@ -142,13 +150,16 @@ function field(hass, parent, model, key, spec, onChange) {
     input.hass = hass;
     input.includeDomains = args;
     input.allowCustomEntity = false;
-    input.value = model[key] || "";
+    let current = model[key] || "";
+    input.value = current;
     input.addEventListener("value-changed", ev => {
       ev.stopPropagation();
-      if ((ev.detail.value || "") !== (model[key] || "")) onChange(key,ev.detail.value || "");
+      const next=ev.detail.value || "";
+      if(next!==current){current=next;onChange(key,next);}
     });
   } else {
     if (kind === "select") {
+      input.dataset.field=key;
       for (const value of args) input.add(new Option(t(["openMode","closeMode"].includes(key) && ["sun","reverseSun"].includes(value) ? key+(value === "sun" ? "Sun" : "ReverseSun") : key === "shadeExit" && value === "position" ? "setExit" : value), value));
     } else {
       input.type = kind;
@@ -243,17 +254,36 @@ class ShutterRules extends HTMLElement {
   }
   draw() {
     const r = this.rules, root = this.shadowRoot, t = this.t;
+    const fieldKey=root.activeElement?.dataset.field;
     root.innerHTML = '<style>'+styles+'</style><form><fieldset></fieldset><output role="status"></output></form>';
     const form = root.querySelector("form"), group = root.querySelector("fieldset");
     const section = key => {
       const head = document.createElement("h4");
       head.textContent = t(key); group.append(head);
     };
-    const add = (key,...spec) => field(this.hass,group,r,key,spec,(k,v) => {
+    const addTo = parent => (key,...spec) => field(this.hass,parent,r,key,spec,(k,v) => {
       r[k]=v;
       form.querySelector("output").textContent = "";
-      if (["axes","enabled","openAxes","closeAxes","openMode","closeMode","shade","shadeMode","shadeExit","presence","holidayEntity","holidayPolicy","tempEntity","azEntity","elEntity"].includes(k)) this.draw();
+      if (["axes","enabled","openAxes","closeAxes","openMode","closeMode","shade","shadeMode","shadeExit","presence","holidayPolicy"].includes(k)) this.draw();
     });
+    const add=addTo(group);
+    // A blur may commit typed text while the next control is being clicked.
+    // Replace only the dependent fields, never the incoming click target.
+    const sourceField=(key,domains,dependent)=>{
+      const box=document.createElement("div");
+      const refresh=()=>{
+        box.replaceChildren();
+        dependent(box,addTo(box));
+      };
+      field(this.hass,group,r,key,["entity",...domains],(k,v)=>{
+        const wasSet=!!r[k];
+        r[k]=v;
+        form.querySelector("output").textContent="";
+        if(wasSet!==!!v)refresh();
+      });
+      group.append(box);
+      refresh();
+    };
     if (this.view !== "settings") {
     add("enabled","checkbox");
     const days=document.createElement("div");days.className="days day-tabs";group.append(days);
@@ -291,11 +321,11 @@ class ShutterRules extends HTMLElement {
       }
       if(mode==="lux"){setting(side+"Sensor","entity","sensor");setting(side+"Lux","number",0,1000000,1);setting(side+"LuxHelper","entity","input_number");}
     }
-    add("holidayEntity","entity","binary_sensor");
-    if (r.holidayEntity) {
-      add("holidayInvert","checkbox");add("holidayPolicy","select","skip","weekday","weekend","custom");
-      if (r.holidayPolicy==="custom") {add("holidayOpenTime","time");add("holidayCloseTime","time");add("holidayShade","checkbox");}
-    }
+    sourceField("holidayEntity",["binary_sensor"],(_,option)=>{
+      if(!r.holidayEntity)return;
+      option("holidayInvert","checkbox");option("holidayPolicy","select","skip","weekday","weekend","custom");
+      if (r.holidayPolicy==="custom") {option("holidayOpenTime","time");option("holidayCloseTime","time");option("holidayShade","checkbox");}
+    });
     }
     if(this.view !== "schedule") {
     add("shade","checkbox");
@@ -312,14 +342,16 @@ class ShutterRules extends HTMLElement {
     if (r.shade) {
       add("shadeMode","select","combined","legacy");
       if(r.shadeMode==="combined"){
-        for(const axis of ["az","el"]){add(axis+"Entity","entity","sensor","sun");if(r[axis+"Entity"])rangePair(group,r,"",axis,t);}
-        add("tempEntity","entity","sensor");if(r.tempEntity || r.appearance?.weather_entity)add("tempLimit","number",-80,80,.1);
-      }else{
-      add("tempEntity","entity","sensor"); if(r.tempEntity || r.appearance?.weather_entity)add("tempLimit","number",-80,80,0.1);
-      {
+        for(const axis of ["az","el"])sourceField(axis+"Entity",["sensor","sun"],box=>{
+          if(r[axis+"Entity"])rangePair(box,r,"",axis,t);
+        });
+      }
+      sourceField("tempEntity",["sensor"],(_,option)=>{
+        if(r.tempEntity || r.appearance?.weather_entity)option("tempLimit","number",-80,80,.1);
+      });
+      if(r.shadeMode==="legacy"){
         add("luxEntity","entity","sensor"); add("luxLimit","number",0,1000000,1);
         add("altitude","number",-12,90,0.1);
-      }
       }
       add("target","number",0,100,1);
       if (r.shadeMode !== "legacy") {
@@ -332,6 +364,8 @@ class ShutterRules extends HTMLElement {
     submit.title=t("apply");submit.textContent = t("apply"); submit.disabled=!this.canSave;group.append(submit);
     if(this.notice)form.querySelector("output").textContent=this.notice;
     form.onsubmit = e => {e.preventDefault(); this.save(form);};
+    // Restore keyboard focus after a mode change rebuilds the native select.
+    if(fieldKey)root.querySelector('select[data-field="'+fieldKey+'"]')?.focus({preventScroll:true});
   }
 }
 customElements.define("modern-shutter-rule-form",ShutterRules);

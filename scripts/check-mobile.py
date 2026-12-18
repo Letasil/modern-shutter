@@ -22,6 +22,45 @@ def choose_entity(root, label, entity, touch):
     interact(dropdown.locator(f'[data-entity="{entity}"]'), touch)
 
 
+def check_dropdowns(page, panel, touch):
+    """Use real button activations and focus transitions, not only select_option."""
+    azimuth = panel.get_by_role("combobox", name="Azimuth source")
+    elevation = panel.get_by_role("button", name="Elevation source", exact=True)
+    azimuth.fill("sun.sun")
+    interact(elevation, touch)
+    assert panel.evaluate("el => el.rules.azEntity") == "sun.sun"
+    assert panel.locator('[role=listbox]:visible').count() == 1
+    assert elevation.get_attribute("aria-expanded") == "true"
+    page.keyboard.press("Escape")
+    assert panel.is_visible() and not panel.locator('[role=listbox]:visible').count()
+
+    azimuth.fill("")
+    interact(elevation, touch)
+    assert panel.evaluate("el => el.rules.azEntity") == ""
+    assert elevation.get_attribute("aria-expanded") == "true"
+    interact(elevation, touch)
+    interact(panel.get_by_role("button", name="Azimuth source", exact=True), touch)
+    page.keyboard.press("ArrowUp")
+    page.keyboard.press("Enter")
+    assert azimuth.input_value() == "sun.sun"
+    assert azimuth.get_attribute("aria-expanded") == "false"
+    mode = panel.get_by_label("Shade by", exact=True)
+    mode.focus()
+    mode.select_option("legacy")
+    assert mode.evaluate("el => el.getRootNode().activeElement === el")
+    mode.select_option("combined")
+
+
+def cycle_options(select):
+    values = select.evaluate("el => Array.from(el.options, o => o.value)")
+    assert values and select.evaluate("el => Array.from(el.options).every(o => o.text.trim())")
+    initial = select.input_value()
+    for value in values:
+        select.select_option(value)
+        assert select.input_value() == value
+    select.select_option(initial)
+
+
 def check_controls(page, touch):
     card = page.locator("modern-shutter")
     panel = card.locator("modern-shutter-rule-form")
@@ -30,6 +69,9 @@ def check_controls(page, touch):
     shade.wait_for()
     if not shade.is_checked():
         interact(shade, touch)
+    check_dropdowns(page, panel, touch)
+    for label in ("Cover colour", "Window background", "Shade by", "After leaving the solar range"):
+        cycle_options(panel.get_by_label(label, exact=True))
     panel.get_by_label("Cover colour", exact=True).select_option("sage")
     panel.get_by_label("Window background", exact=True).select_option("snowy")
     assert card.locator(".pane").get_attribute("data-scene") == "snowy"
@@ -50,12 +92,17 @@ def check_controls(page, touch):
     page.evaluate("card.shadowRoot.querySelector('dialog').close()")
 
     interact(card.locator('[data-menu="schedule"]'), touch)
+    for label in ("Open by", "Close by"):
+        cycle_options(panel.get_by_label(label, exact=True))
     panel.get_by_label("Open by", exact=True).select_option("solar")
     panel.get_by_label("Close by", exact=True).select_option("timeSolar")
     coordinates = panel.get_by_label("Solar coordinates", exact=True)
+    cycle_options(coordinates.nth(0))
+    cycle_options(coordinates.nth(1))
     coordinates.nth(0).select_option("both")
     coordinates.nth(1).select_option("el")
     choose_entity(panel, "Holiday sensor (on = holiday)", "binary_sensor.workday", touch)
+    cycle_options(panel.get_by_label("Weekday holiday behaviour", exact=True))
     panel.get_by_label("Weekday holiday behaviour", exact=True).select_option("custom")
     page.evaluate("card.shadowRoot.querySelector('dialog').close()")
 
@@ -70,6 +117,7 @@ def check_controls(page, touch):
     editor = page.locator("modern-shutter-editor")
     choose_entity(editor, "Window sensor", "binary_sensor.workday", touch)
     choose_entity(editor, "Current weather entity", "weather.demo", touch)
+    cycle_options(editor.get_by_label("Cover type", exact=True).first)
     editor.get_by_label("Cover type", exact=True).first.select_option("venetian")
     editor.get_by_label("Cover colour", exact=True).select_option("white")
     editor.get_by_label("Window background", exact=True).select_option("weather")
