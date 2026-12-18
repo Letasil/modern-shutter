@@ -1,5 +1,15 @@
 # Changelog
 
+## Modern Shutter 3.0.5
+
+- Beim Wechsel zwischen Entitätsfeldern wird die Eingabe übernommen und die vorherige Liste geschlossen. Auch nach dem Leeren eines Felds bleibt der nächste Klick wirksam.
+- Nach dem Öffnen über den Pfeil kannst du mit den Pfeiltasten auswählen, mit Eingabe bestätigen und mit Escape die Liste schließen.
+- Die Modusauswahl behält ihren Tastaturfokus. Der Dashboard-Editor übernimmt auch die Rückkehr zur ursprünglich ausgewählten Entität.
+
+Das Update übernimmt bestehende Karten, Zuordnungen und Fahrregeln aus 3.0.4. In HACS die Dashboard-Karte aktualisieren und die Ansicht neu laden. Bei manueller Installation die bisherige Datei durch `modern-shutter.js` ersetzen. Die interaktive `vorschau.html` verwendet Beispieldaten.
+
+[Prüfbericht](https://github.com/Letasil/modern-shutter/blob/v3.0.5/docs/tests-3.0.5.md) · [SmartSphere](https://www.smart-sphere.eu/)
+
 ## Modern Shutter 3.0.4
 
 - Die Entitätsauswahl in modalen Kartenmenüs lässt sich wieder mit Touch, Maus und Tastatur bedienen.

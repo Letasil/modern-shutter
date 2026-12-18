@@ -1,6 +1,12 @@
 # Modern Shutter
 
-## Modern Shutter 3.0.4
+## Modern Shutter 3.0.5
+
+Die Entitätsauswahl übernimmt Eingaben beim Feldwechsel. Öffne die Liste über den Pfeil, wähle mit ↑ oder ↓ und bestätige mit der Eingabetaste. Escape schließt die Liste. Im Dashboard-Editor kannst du wieder zur zuerst gewählten Entität zurückkehren. Bestehende Einstellungen aus 3.0.4 bleiben erhalten.
+
+<img src="docs/screenshots/dropdown.png" width="420" alt="Geöffnete Azimutquelle mit zwei Sensoren und der Sonnenentität">
+
+[Browser- und Regressionstests](docs/tests-3.0.5.md)
 
 Die Entitätsauswahl bleibt in den Kartenmenüs sichtbar und lässt sich mit Touch, Maus oder Tastatur bedienen. Wettereffekte laufen auch bei blockierten Bildquellen. Karten außerhalb des sichtbaren Bereichs pausieren ihre Wetteranimationen.
 
@@ -219,7 +225,7 @@ npm run build
 npm test
 ```
 
-Vor der Freigabe den Build, die HACS-Installation und das Upgrade mit einer bestehenden Karte prüfen. Zum Regressionstest gehören der visuelle Editor, YAML, Live-Vorschau, Auswahllisten, Rollladensteuerung und Wetterdarstellung auf Desktop, Smartphone und Tablet. Die Release-Prüfung umfasst Chromium, WebKit und Home Assistant Core. Bei einem gemeldeten Gerätefehler gehört die Nachprüfung auf dem betroffenen Gerät zur Freigabe.
+Vor der Freigabe den Build, die HACS-Installation und das Upgrade mit einer bestehenden Karte prüfen. Zum Regressionstest gehören der visuelle Editor, YAML, Live-Vorschau, Auswahllisten, Rollladensteuerung und Wetterdarstellung auf Desktop, Smartphone und Tablet. Die Release-Prüfung umfasst Chromium, WebKit, Apple Safari und Home Assistant Core. Bei einem gemeldeten Gerätefehler gehört die Nachprüfung auf dem betroffenen Gerät zur Freigabe.
 
 Nach bestandenen Prüfungen die Versionsnummer und die Release-Notizen aktualisieren. Ein geprüfter Merge nach `main` mit Commit-Titel beginnend mit `[release] ` veröffentlicht die Paketversion. Alternativ löst ein passender Versionstag den Release-Workflow aus. Der npm-Versionshook aktualisiert Manifest und Bundle. Der Workflow prüft Tag, Build und Tests und hängt `modern-shutter.js` an das GitHub-Release an. HACS liest die Version aus dem veröffentlichten Release-Tag.
 
