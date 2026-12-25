@@ -1,7 +1,7 @@
 // The regular HACS card owns the same per-cover automation as earlier releases.
 import {automationId,markerId,ensureShadeMarker} from "./native-helpers.js";
 import {compile,dayTimes} from "./daily-automation.js";
-const SHADING_VERSION=2;
+export const SHADING_VERSION=2;
 export async function readNative(hass,cover,t){
   const path="config/automation/config/"+automationId(cover);
   let config;
@@ -50,7 +50,8 @@ export function nativePolicy(cover,rules,plan,t){
     choices.push({conditions,sequence});
   }
   return {alias:t("automationName")+" · "+cover,description:t("managed"),mode:"queued",initial_state:!!(rules.enabled||rules.shade),
-    variables:{msc_schema:1,msc_cover:cover,msc_rules:rules,msc_shading_version:SHADING_VERSION},triggers:plan.triggers.length?plan.triggers:[{trigger:"homeassistant",event:"start",id:"idle"}],
+    variables:{msc_schema:1,msc_cover:cover,msc_rules:rules,msc_shading_version:SHADING_VERSION,
+      ...(typeof VERSION==="string"?{msc_generator_version:VERSION}:{})},triggers:plan.triggers.length?plan.triggers:[{trigger:"homeassistant",event:"start",id:"idle"}],
     conditions:checks.length?[{condition:"or",conditions:checks}]:[],
     actions:choices.length?[{choose:choices}]:[{stop:t("off")}]};
 }

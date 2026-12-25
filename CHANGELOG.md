@@ -1,5 +1,15 @@
 # Changelog
 
+## Modern Shutter 3.1.0
+
+**Hinweis direkt am Rollo** · Wenn Fahrzeiten oder Beschattung aktiviert sind und die zugehörige Automation in Home Assistant ausgeschaltet ist, erscheint ein gelber Hinweis. Er verschwindet beim Einschalten. Die Karte schaltet die Automation nicht selbst ein. Die Prüfung benötigt ein Administratorkonto zum Lesen der gespeicherten Regeln. Bei fehlendem oder unbekanntem Automationszustand erscheint keine Warnung.
+
+**Automatisches Regelupdate** · Nach dem Update das Dashboard einmal als Administrator mit einer regulären Modern-Shutter-Karte laden. Die Karte prüft die in Home Assistant registrierten Modern-Shutter-Automationen aller Räume. Die Vorschau und der Kartenkatalog starten keine Aktualisierung.
+
+Die Karte erzeugt die Fahrlogik aus den vorhandenen Einstellungen und schreibt nur geänderte Automationen. Zeitpläne, Sensoren, Beschattungswerte, Fensterkontakt, Gestaltung, Namen und Zuordnungen bleiben erhalten. Ein ausgeschaltetes Programm bleibt aus. Weicht der aktuelle Schalter vom erzeugten Startwert ab, übernimmt die Automation den Schalterzustand als Startwert und sichert den früheren Wert in `msc_previous_initial_state`.
+
+Bei einem Konflikt erscheint ein Hinweis mit den betroffenen Entitäten. Nach dem Ende einer laufenden Aktion oder nach Behebung des Konflikts das Dashboard neu laden. Bei einer aktiven Beschattung kann das Neuladen der Automation sofort eine Fahrt auslösen.
+
 ## Modern Shutter 3.0.6
 
 - Alle ausgewählten Messquellen müssen gültig sein. Ein ausgefallener Temperatursensor kann die Beschattung auch bei passendem Azimut nicht mehr freigeben. °F wird in °C umgerechnet. Eine unbekannte Einheit sperrt den Start.

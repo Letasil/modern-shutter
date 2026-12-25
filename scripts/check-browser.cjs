@@ -28,6 +28,29 @@ const puppeteer = require("puppeteer-core");
           if(req.type==="config/entity_registry/get") return {unique_id:marker,platform:"input_boolean"};
           return created={id:marker,name:req.name};
         }};
+      const probe=document.createElement("modern-shutter");
+      probe.setAttribute("preview","");
+      document.body.append(probe);
+      let flags={enabled:true,shade:false};
+      const check=(state,expected,owner="msc_v1_office")=>{
+        const states={...h.states};
+        if(state)states["automation.renamed"]={entity_id:"automation.renamed",state,attributes:{id:owner}};
+        probe.hass={...h,states,callApi:async method=>{
+          if(method!=="GET")errors.push("Unexpected write");
+          return {initial_state:false,variables:{msc_schema:1,msc_cover:id,msc_rules:{schema:1,week:[],...flags}}};
+        }};
+        const notice=probe.shadowRoot.querySelector(".automation-conflict");
+        if(expected!==undefined && (notice.hidden===expected || !notice.textContent.includes("Regeln aktiv")))throw Error("Automation warning: "+state);
+      };
+      for(flags of [{enabled:true},{shade:true},{enabled:true,shade:true},{enabled:false,shade:false}]){
+        probe.setConfig({entity:id,showAuto:false});
+        check("off");
+        await new Promise(resolve=>setTimeout(resolve,0));
+        check("off",!!(flags.enabled||flags.shade));
+        check("on",false);check("off",false,"msc_v1_other");
+        check("unavailable",false);check("unknown",false);check(null,false);
+      }
+      probe.remove();
       const card=document.querySelector("modern-shutter");
       card.setConfig({entity:id});card.hass=h;
       const root=card.shadowRoot;

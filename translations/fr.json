@@ -219,5 +219,7 @@
   "desert": "Désert",
   "waterfall": "Cascade",
   "customImage": "Image personnalisée",
-  "guardSave": "Pour confirmer la protection de fenêtre, enregistrez les règles dans Home Assistant en tant qu’administrateur."
+  "guardSave": "Pour confirmer la protection de fenêtre, enregistrez les règles dans Home Assistant en tant qu’administrateur.",
+  "upgradeFailed": "Vérifiez les automatisations. Mise à jour incomplète pour",
+  "automationConflict": "Règles actives, automatisation désactivée. Activez-la dans Home Assistant."
 }

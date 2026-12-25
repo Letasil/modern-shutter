@@ -6,6 +6,8 @@ backdrop-filter:blur(14px) saturate(135%);-webkit-backdrop-filter:blur(14px) sat
 main{padding:clamp(16px,5%,26px)}header,.hero,.controls,.position,summary,.toggle{display:flex;align-items:center;gap:10px}
 header ha-icon{color:var(--accent)}h2{font-size:1.08rem;line-height:1.3;margin:0;overflow-wrap:anywhere}
 .hero{justify-content:space-between;min-height:112px}.reading{font-size:clamp(2.6rem,12cqw,4rem);line-height:1;letter-spacing:-.06em;font-weight:500;font-variant-numeric:tabular-nums}.reading small{font-size:.42em;letter-spacing:0;margin-left:.15em}
+.automation-conflict{display:flex;align-items:center;gap:8px;margin:10px 0;padding:9px 11px;border:1px solid #e89a3866;background:linear-gradient(135deg,#ffbf5029,#ed912015);border-radius:14px;box-shadow:inset 0 1px #ffffff20;backdrop-filter:blur(10px);font-size:.84rem;line-height:1.4;overflow-wrap:anywhere;text-align:start}
+.automation-conflict svg{flex:none;width:20px;height:20px;color:color-mix(in srgb,#ed9b29 75%,currentColor)}
 .state,output,p,.version{font-size:.84rem;color:var(--secondary-text-color,inherit)}.state{margin-top:.45rem}
 .window{position:relative;width:66px;height:79px;border:3px solid color-mix(in srgb,var(--accent) 58%,transparent);border-radius:10px;overflow:hidden;background:linear-gradient(145deg,#bce5d777,#fff2);box-shadow:0 5px 14px #1233,inset 0 0 0 2px #fff4}
 .window:before{content:'';position:absolute;inset:0 48%;background:#ffffff80}.blind{position:absolute;inset:0 0 auto;height:calc(100% - var(--opening,0%));min-height:6px;background:repeating-linear-gradient(to bottom,var(--accent) 0 4px,color-mix(in srgb,var(--accent) 65%,white) 4px 6px);border-bottom:2px solid var(--accent);transition:height .35s}

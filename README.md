@@ -1,10 +1,26 @@
 # Modern Shutter
 
-## Modern Shutter 3.0.6
+## Modern Shutter 3.1.0
 
-**Nach dem Update** das Dashboard neu laden und als Administrator bei jedem Rollladen mit Beschattung im Zahnrad einmal **Regeln in Home Assistant speichern**. Die vorhandenen Einstellungen werden übernommen. Erst dieser Schritt aktualisiert die bereits angelegte Automation. Bei erfüllter Regel kann der Rollladen dabei sofort fahren.
+**Hinweis direkt am Rollo** · Wenn Fahrzeiten oder Beschattung aktiviert sind und die zugehörige Automation in Home Assistant ausgeschaltet ist, erscheint ein gelber Hinweis. Er verschwindet beim Einschalten. Die Karte schaltet die Automation nicht selbst ein. Die Prüfung benötigt ein Administratorkonto zum Lesen der gespeicherten Regeln. Bei fehlendem oder unbekanntem Automationszustand erscheint keine Warnung.
 
-[Prüfbericht zur Beschattung](docs/tests-3.0.6.md) · [Release herunterladen](https://github.com/Letasil/modern-shutter/releases/tag/v3.0.6)
+<img src="docs/screenshots/conflict.png" width="340" alt="Büro mit Hinweis auf eine ausgeschaltete Automation bei aktiven Regeln">
+
+Unter **Einstellungen → Automatisierungen & Szenen** die passende Automation „Modern Shutter · cover.…“ prüfen und bei Bedarf einschalten. Soll das Rollo dauerhaft manuell bleiben, Fahrzeiten und Beschattung auf der Karte deaktivieren und speichern.
+
+**Automatisches Regelupdate** · Nach dem Update das Dashboard einmal als Administrator mit einer regulären Modern-Shutter-Karte laden. Die Karte prüft die in Home Assistant registrierten Modern-Shutter-Automationen aller Räume. Die Vorschau und der Kartenkatalog starten keine Aktualisierung.
+
+Die Karte erzeugt die Fahrlogik aus den vorhandenen Einstellungen und schreibt nur geänderte Automationen. Zeitpläne, Sensoren, Beschattungswerte, Fensterkontakt, Gestaltung, Namen und Zuordnungen bleiben erhalten. Ein ausgeschaltetes Programm bleibt aus. Weicht der aktuelle Schalter vom erzeugten Startwert ab, übernimmt die Automation den Schalterzustand als Startwert und sichert den früheren Wert in `msc_previous_initial_state`.
+
+Bei einem Konflikt erscheint ein Hinweis mit den betroffenen Entitäten. Nach dem Ende einer laufenden Aktion oder nach Behebung des Konflikts das Dashboard neu laden. Bei einer aktiven Beschattung kann das Neuladen der Automation sofort eine Fahrt auslösen.
+
+### Wann läuft ein Programm?
+
+Die Uhr öffnet **Automatik aktiviert** für Fahrzeiten, das Zahnrad **Beschattung aktiviert**. Beide Schalter sind unabhängig. Beim Einrichten die gewünschten Regeln einmal speichern. Die zugehörige Automation in Home Assistant muss eingeschaltet sein. Das Einschalten einer leeren Automation erstellt keine Fahrzeiten.
+
+Zeitprogramme reagieren an den gewählten Tagen zur konfigurierten Zeit. Eine verpasste Uhrzeit wird beim Einschalten nicht nachgeholt. Sonnen- und Sensorregeln reagieren auf ihre Ereignisse und Grenzübertritte. Die Beschattung prüft zusätzlich beim Start von Home Assistant, beim Neuladen und beim Aktivieren die aktuellen Werte. Gespeicherte Fahrregeln laufen auch bei geschlossenem Dashboard.
+
+[Prüfbericht zur Beschattung](docs/tests-3.0.6.md) · [Änderungen](CHANGELOG.md)
 
 Die Entitätsauswahl übernimmt Eingaben beim Feldwechsel. Öffne die Liste über den Pfeil, wähle mit ↑ oder ↓ und bestätige mit der Eingabetaste. Escape schließt die Liste. Im Dashboard-Editor kannst du wieder zur zuerst gewählten Entität zurückkehren. Bestehende Einstellungen aus 3.0.4 bleiben erhalten.
 
@@ -237,6 +253,6 @@ Nach bestandenen Prüfungen die Versionsnummer und die Release-Notizen aktualisi
 
 ## English quick start
 
-Add this repository to HACS as a **Dashboard** repository, download it and reload the dashboard. Add **Modern Shutter**, select a cover and use the clock for schedules or the gear for shading and general rules. Choose schedules, weekdays, holiday policies or shading thresholds. An administrator must select **Save rules to Home Assistant** to deploy the native automation. After upgrading to 3.0.6, reload the dashboard and save the rules once per shaded cover to replace the previously generated automation. Schedules continue to run with all dashboards closed. The visual editor shares the same server-side rule form. Position means percent open. Removing a card leaves the server automation in place.
+Add this repository to HACS as a **Dashboard** repository, download it and reload the dashboard. Add **Modern Shutter**, select a cover and use the clock for schedules or the gear for shading and general rules. Choose schedules, weekdays, holiday policies or shading thresholds. An administrator must select **Save rules to Home Assistant** to deploy the native automation. After updating, load one regular card as an administrator to check all managed automations. Disabled programs stay off. Schedules continue to run with all dashboards closed. The visual editor shares the same server-side rule form. Position means percent open. Removing a card leaves the server automation in place.
 
 Die Versionshistorie steht im [Changelog](CHANGELOG.md). Das Projekt verwendet die [MIT-Lizenz](LICENSE).

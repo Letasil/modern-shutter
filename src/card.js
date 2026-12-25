@@ -13,10 +13,10 @@ class ModernShutterCard extends HTMLElement {
   set preview(value){this.toggleAttribute("preview",!!value);}
   connectedCallback(){
     weatherObserver?.observe(this);
-    this.update();
     for(let node=this.parentNode;node;node=node.parentNode||node.host){
-      if(["hui-card-preview","hui-card-picker"].includes(node.localName)){this.setAttribute("preview","");break;}
+      if(["hui-card-preview","hui-card-picker"].includes(node.localName) || node.hasAttribute?.("preview")){this.setAttribute("preview","");break;}
     }
+    this.update();
   }
   disconnectedCallback(){weatherObserver?.unobserve(this);}
   getGridOptions() { return {columns:6, min_columns:3, rows:"auto"}; }
@@ -26,7 +26,7 @@ class ModernShutterCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode:"open"}); }
   getCardSize() { return Math.ceil(this.offsetHeight / 50) || 5; }
   setConfig(config) {
-    this.draftAppearance=null;this.baseConfig={...config};this.appearanceRequested=false;this.ruleActive=undefined;
+    this.draftAppearance=null;this.baseConfig={...config};this.appearanceRequested=false;this.ruleActive=undefined;this.rulesEnabled=false;
     this.config = this.displayConfig(config); this.last = null; this.built = false; this.autoId = undefined;
     this.update();
   }
@@ -40,14 +40,28 @@ class ModernShutterCard extends HTMLElement {
     return {show_presets:true,window_background:config.backgroundImage?"customImage":"weather",...normalized};
   }
   set hass(value) { this._hass = value; this.update(); }
+  showConflict(automation){
+    const notice=this.shadowRoot.querySelector(".automation-conflict");
+    if(notice)notice.hidden=!(this.rulesEnabled && automation?.state==="off");
+  }
+  showUpgradeWarning(){
+    const output=this.shadowRoot.querySelector("output");
+    if(output && this.upgradeWarning)output.textContent=this.upgradeWarning;
+  }
   async loadAppearance(config){
     this.appearanceRequested=true;
     try{
       if(!this._hass.user?.is_admin || !this._hass.callApi)return;
+      const guard=config.block_close_if_open===true && !this.hasAttribute("preview");
+      if(guard && this.migration)await this.migration;
+      if(this.baseConfig!==config)return;
       const saved=await readNative(this._hass,config.entity,translator(this._hass));
       if(this.baseConfig!==config)return;
-      if(config.block_close_if_open===true)await syncNativeGuard(this._hass,config,saved,translator(this._hass));
-      if(saved && this.baseConfig===config)this.applyAppearance({appearance:saved.variables.msc_rules.appearance,active:saved.initial_state});
+      if(guard)await syncNativeGuard(this._hass,config,saved,translator(this._hass));
+      if(saved && this.baseConfig===config){
+        const rules=displayedRules(saved);
+        this.applyAppearance({appearance:rules.appearance,active:saved.initial_state,rulesEnabled:rules.enabled===true || rules.shade===true});
+      }
     }catch{
       if(config.block_close_if_open && this.baseConfig===config){
         const status=this.shadowRoot.querySelector("output");
@@ -78,6 +92,8 @@ class ModernShutterCard extends HTMLElement {
   }
   applyAppearance(data){
     this.ruleActive=data.active;
+    this.rulesEnabled=data.rulesEnabled ?? (data.active===true);
+    this.showConflict(ownedState(this._hass,this.config.entity));
     const merged={...this.baseConfig,...data.appearance};
     const rootWeather=this.baseConfig.weather_entity ?? (typeof this.baseConfig.temperature==="string" && this.baseConfig.temperature.startsWith("weather.") ? this.baseConfig.temperature : undefined);
     if(rootWeather!==undefined)merged.weather_entity=rootWeather;
@@ -143,6 +159,7 @@ class ModernShutterCard extends HTMLElement {
     const combined=c.show_buttons!==false && presets.length>0;
     root.innerHTML = `<style>${styles}</style><ha-card><main><header><div class="icon-reading"><ha-icon></ha-icon><bdi class="amount"></bdi></div><h2></h2><span class="window-status" hidden></span>
       <div class="menu-tools">${[["schedule","clock-outline"],["settings","cog-outline"]].map(([key,icon])=>`<button class="tool" data-menu="${key}" aria-label="${esc(t(key))}" title="${esc(t(key))}"><ha-icon aria-hidden="true" icon="mdi:${icon}"></ha-icon></button>`).join("")}</div></header>
+      <div class="automation-conflict" role="status" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3ZM12 10v4m0 3v.2"/></svg><span>${esc(t("automationConflict"))}</span></div>
       <div class="stage"><div class="shutter" role="slider" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(t("position"))}"><div class="pane"><img class="backdrop-image" alt="" hidden><span class="weather-layer weather-back" aria-hidden="true"></span><span class="weather-layer weather-front" aria-hidden="true"></span></div><div class="roller-head"></div><div class="slats"></div></div></div><div class="extras"></div>
       <div class="state"></div><output role="status"></output><div class="controls">${[["open","chevron-up","open_cover"],["stop","stop","stop_cover"],["close","chevron-down","close_cover"]].map(([key,icon,svc])=>`<button data-svc="${svc}" title="${esc(t(key))}" aria-label="${esc(t(key))}"><ha-icon icon="mdi:${icon}"></ha-icon>${combined || c.labels===false?"":esc(t(key))}</button>`).join("")}</div></main></ha-card>
       <dialog><header><h2></h2><button class="tool" title="${esc(t("dismiss"))}" aria-label="${esc(t("dismiss"))}"><ha-icon icon="mdi:close"></ha-icon></button></header><div class="metrics"></div><section></section></dialog>`;
@@ -236,7 +253,18 @@ class ModernShutterCard extends HTMLElement {
   update() {
     const h = this._hass,c = this.config;
     if (!h || !c) return;
-    if(!this.appearanceRequested && c.entity && !c.entities)this.loadAppearance(this.baseConfig);
+    if(this.isConnected && !this.hasAttribute("preview") && h.user?.is_admin && h.connection &&
+      this.upgradeConnection!==h.connection && (c.entity || c.entities?.length)){
+      this.upgradeConnection=h.connection;
+      this.migration=upgradeOnce(h,translator(h),VERSION);
+      this.migration?.then(({failed})=>{
+        if(failed.length && this.isConnected && this.upgradeConnection===h.connection){
+          this.upgradeWarning=translator(h)("upgradeFailed")+" "+failed.join(", ");
+          this.showUpgradeWarning();
+        }
+      });
+    }
+    if(this.isConnected && !this.appearanceRequested && c.entity && !c.entities)this.loadAppearance(this.baseConfig);
     const lang = h.locale?.language || h.language;
     const t = translator(h);
     const redraw = !this.built || this.lang !== lang;
@@ -244,10 +272,12 @@ class ModernShutterCard extends HTMLElement {
     if(Array.isArray(c.entities) && c.entities.length){
       if(redraw)this.built=false;this.lang=lang;this.group(h,c,t);return;
     }
-    if (redraw) { this.build(t); this.lang = lang; }
+    if (redraw) { this.build(t); this.lang = lang; this.showUpgradeWarning(); }
     this.toggleAttribute("data-example",!c.entity);
     const state = h.states[c.entity], a = state?.attributes || {};
-    const auto=ownedState(h,c.entity) || (this.ruleActive==null?undefined:{state:this.ruleActive?"on":"off"});
+    const automation=ownedState(h,c.entity);
+    this.showConflict(automation);
+    const auto=automation || (this.ruleActive==null?undefined:{state:this.ruleActive?"on":"off"});
     const weatherId=c.weather_entity || (c.window_background==="weather" && Object.keys(h.states).find(id=>id.startsWith("weather.")));
     const weatherState=h.states[weatherId];
     const temperatureState=h.states[c.temperature] || (c.weather_temperature_metric ? weatherState : undefined);

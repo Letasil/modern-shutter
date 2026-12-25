@@ -219,5 +219,7 @@
   "desert": "Çöl",
   "waterfall": "Şelale",
   "customImage": "Özel görsel",
-  "guardSave": "Otomatik hareketlerde pencere korumasını onaylamak için kuralları Home Assistant’ta yönetici olarak kaydedin."
+  "guardSave": "Otomatik hareketlerde pencere korumasını onaylamak için kuralları Home Assistant’ta yönetici olarak kaydedin.",
+  "upgradeFailed": "Otomasyonları kontrol edin. Güncellemesi tamamlanamayanlar",
+  "automationConflict": "Kurallar etkin, otomasyon kapalı. Home Assistant üzerinden açın."
 }

@@ -219,5 +219,7 @@
   "desert": "Woestijn",
   "waterfall": "Waterval",
   "customImage": "Eigen afbeelding",
-  "guardSave": "Sla de regels als beheerder op in Home Assistant om de raambeveiliging voor automatische bewegingen te bevestigen."
+  "guardSave": "Sla de regels als beheerder op in Home Assistant om de raambeveiliging voor automatische bewegingen te bevestigen.",
+  "upgradeFailed": "Controleer automatiseringen. Update onvolledig voor",
+  "automationConflict": "Regels actief, automatisering uit. Schakel deze in via Home Assistant."
 }

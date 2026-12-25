@@ -219,5 +219,7 @@
   "desert": "Desierto",
   "waterfall": "Cascada",
   "customImage": "Imagen propia",
-  "guardSave": "Para confirmar la protección de ventana en las reglas, guárdalas como administrador en Home Assistant."
+  "guardSave": "Para confirmar la protección de ventana en las reglas, guárdalas como administrador en Home Assistant.",
+  "upgradeFailed": "Revisa las automatizaciones. Actualización incompleta para",
+  "automationConflict": "Reglas activas, automatización desactivada. Actívala en Home Assistant."
 }
