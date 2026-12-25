@@ -1,7 +1,7 @@
 // The regular HACS card owns the same per-cover automation as earlier releases.
 import {automationId,markerId,ensureShadeMarker} from "./native-helpers.js";
 import {compile,dayTimes} from "./daily-automation.js";
-const SHADING_VERSION=1;
+const SHADING_VERSION=2;
 export async function readNative(hass,cover,t){
   const path="config/automation/config/"+automationId(cover);
   let config;
@@ -28,7 +28,7 @@ export function nativePolicy(cover,rules,plan,t){
   const mark=active=>({action:"input_boolean.turn_"+(active?"on":"off"),target:{entity_id:marker}});
   const choices=[], checks=[];
   for(const [id,choice] of Object.entries(plan.choices)){
-    const conditions=[{condition:"trigger",id}, {condition:"template",value_template:choice.when}];
+    const conditions=[{condition:"trigger",id:choice.ids?.length>1 ? choice.ids : id}, {condition:"template",value_template:choice.when}];
     checks.push({condition:"and",conditions:[...conditions]});
     const sequence=[];
     // Check the marker when the queued action runs. A trigger can arrive while a
@@ -36,6 +36,15 @@ export function nativePolicy(cover,rules,plan,t){
     if(id==="shade" || id==="shade_end")conditions.push({condition:"state",entity_id:marker,state:id==="shade"?"off":"on"});
     // Consume an exit even if the cover is unavailable or the window guard blocks the move.
     if(id==="shade_end")sequence.push(mark(false));
+    if(choice.service==="set_cover_position"){
+      const current="state_attr('"+cover+"','current_position')";
+      const features="state_attr('"+cover+"','supported_features')";
+      // Unknown feedback is not 0%. Respect an explicit lack of SET_POSITION.
+      const canMove=["has_value('"+cover+"')","states('"+cover+"') not in ['opening','closing']",
+        "("+features+" is none or ("+features+"|int(0)|bitwise_and(4)) != 0)",
+        "(not is_number("+current+") or ("+current+"|float) != "+choice.data.position+")"];
+      sequence.push({condition:"template",value_template:"{{ "+canMove.join(" and ")+" }}"});
+    }
     if(choice.service)sequence.push({action:"cover."+choice.service,target,data:choice.data});
     if(id==="shade")sequence.push(mark(true));
     choices.push({conditions,sequence});
@@ -61,7 +70,7 @@ export async function saveNative(panel){
   const upgrade=rules.shade && original?.variables.msc_shading_version!==SHADING_VERSION;
   if(unchanged && !upgrade){
     config=structuredClone(original);
-    config.variables.msc_rules.appearance=rules.appearance || {};
+    if(rules.appearance || config.variables.msc_rules.appearance)config.variables.msc_rules.appearance=rules.appearance || {};
   }else{
     const plan=compile(cover,rules,t);
     config=nativePolicy(cover,rules,plan,t);

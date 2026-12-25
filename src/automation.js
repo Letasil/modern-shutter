@@ -117,7 +117,7 @@ export function compile(cover, options, t) {
       const raw = weather ? "state_attr("+temp+",'temperature')" : "states("+temp+")";
       const unit = "state_attr("+temp+",'"+(weather?"temperature_unit":"unit_of_measurement")+"')";
       const value = "(("+raw+"|float(0) - 32) * 5/9 if "+unit+" == '°F' else "+raw+")";
-      const valid = "has_value("+temp+") and is_number("+raw+")";
+      const valid = "has_value("+temp+") and is_number("+raw+") and "+unit+" in ['°C','°F']";
       if (independent) {
         const lo = number(r.tempStart,-80,80,"tempStart"), hi = number(r.tempEnd,-80,80,"tempEnd");
         requireValue(lo < hi,"tempEnd");
@@ -144,7 +144,7 @@ export function compile(cover, options, t) {
       outside="("+exits.join(" or ")+") and not ("+conditions.join(" or ")+")";
       if (!conditions.length) outside="false";
     } else if (r.shadeMode === "legacy") {
-      conditions.push(compare("states("+entity(r.luxEntity,["sensor"],"luxEntity")+")",">",number(r.luxLimit,0,1000000,"luxLimit")),
+      conditions.push("has_value('sun.sun')",compare("states("+entity(r.luxEntity,["sensor"],"luxEntity")+")",">",number(r.luxLimit,0,1000000,"luxLimit")),
         compare(solar,">",number(r.altitude,-12,90,"altitude")));
     } else {
       const range=solarRange(); conditions.push(range.entry);outside=range.exit;

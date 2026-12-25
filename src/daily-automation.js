@@ -1,4 +1,5 @@
 import {normalizeRules, validEntity} from "./daily-model.js";
+import {markerId} from "./native-helpers.js";
 const timeString = minutes => [Math.floor(minutes/60),minutes%60].map(n=>String(n).padStart(2,"0")).join(":");
 const timeMinutes = value => {
   const [hours,minutes]=value.split(":").map(Number);
@@ -18,8 +19,9 @@ export function compile(cover,options,t){
   entity(cover,["cover"],"entity");
   const template=s=>"{{ "+s+" }}";
   const add=(id,inputs,conditions,service,data={})=>{
-    triggers.push(...inputs.map(trigger=>({...trigger,id})));
-    choices[id]={when:template(conditions.map(x=>"("+x+")").join(" and ")||"true"),service,data};
+    const ids=inputs.map((_,i)=>i ? id+"_"+i : id);
+    triggers.push(...inputs.map((trigger,i)=>({...trigger,id:ids[i]})));
+    choices[id]={ids,when:template(conditions.map(x=>"("+x+")").join(" and ")||"true"),service,data};
   };
   const timeTrigger=at=>({trigger:"time",at});
   const edge=expr=>({trigger:"template",value_template:template(expr)});
@@ -33,10 +35,10 @@ export function compile(cover,options,t){
     const source=entity(id,["sun","sensor"],axis+"Entity");
     return id.startsWith("sun.")?"state_attr("+source+",'"+(axis==="az"?"azimuth":"elevation")+"')":"states("+source+")";
   };
-  const between=(axis,raw,a,b)=>{
+  const between=(axis,raw,a,b,source="sun.sun")=>{
     const min=axis==="az"?0:-90,max=axis==="az"?360:90;
     a=num(a,min,max,axis+"Start");b=num(b,min,max,axis+"End");check(a<b,axis+"End");
-    return {valid:"is_number("+raw+")",match:"("+a+" <= ("+raw+"|float(0)) <= "+b+")"};
+    return {valid:"has_value('"+source+"') and "+raw+" is not boolean and is_number("+raw+") and "+min+" <= ("+raw+"|float) <= "+max,match:"("+a+" <= ("+raw+"|float) <= "+b+")"};
   };
   const solar=(side,day)=>["az","el"].filter(axis=>[axis,"both"].includes(day[side+"Axes"])).map(axis=>{
     const cap=side+axis[0].toUpperCase()+axis.slice(1);
@@ -46,7 +48,7 @@ export function compile(cover,options,t){
   if(r.enabled)for(const side of ["open","close"]){
     const service=side+"_cover",isOpen=side==="open";
     if(r.holidayEntity && r.holidayPolicy==="custom")add(side+"_holiday",[timeTrigger(clock(r[isOpen?"holidayOpenTime":"holidayCloseTime"],side+"Time")+":00")],[...gates,holiday],service);
-    for(const i of r.days){
+    for(const i of new Set(r.days)){
       const day=dayTimes(r,i),checks=[...gates,weekday+" == "+i],inputs=[];
       const mode=day[side+"Mode"];
       if(mode==="off")continue;
@@ -77,33 +79,57 @@ export function compile(cover,options,t){
   }
   if(r.shade){
     const terms=[];
-    const azimuth=r.shadeMode!=="legacy" && r.azEntity
-      ? between("az",sunAttr("az",r.azEntity),r.azStart,r.azEnd) : null;
-    if(r.shadeMode!=="legacy" && r.elEntity)
-      terms.push(between("el",sunAttr("el",r.elEntity),r.elStart,r.elEnd));
+    const legacy=r.shadeMode==="legacy";
+    const azimuth=!legacy && r.azEntity
+      ? between("az",sunAttr("az",r.azEntity),r.azStart,r.azEnd,r.azEntity) : null;
+    if(azimuth)terms.push(azimuth);
+    if(!legacy && r.elEntity)
+      terms.push(between("el",sunAttr("el",r.elEntity),r.elStart,r.elEnd,r.elEntity));
     const tempEntity=r.tempEntity || r.appearance?.weather_entity;
     if(tempEntity){
       const id=entity(tempEntity,["sensor","weather"],"tempEntity"), weather=tempEntity.startsWith("weather.");
       const raw=weather?"state_attr("+id+",'temperature')":"states("+id+")";
       const unit="state_attr("+id+",'"+(weather?"temperature_unit":"unit_of_measurement")+"')";
-      terms.push({valid:"is_number("+raw+")",match:"((("+raw+"|float(0))-32)*5/9 if "+unit+" == '°F' else ("+raw+"|float(0))) > "+num(r.tempLimit,-80,80,"tempLimit")});
+      const celsius="((("+raw+"|float)-32)*5/9 if "+unit+" == '°F' else ("+raw+"|float))";
+      terms.push({valid:"has_value("+id+") and "+raw+" is not boolean and is_number("+raw+") and "+unit+" in ['°C','°F']",
+        match:celsius+" > "+num(r.tempLimit,-80,80,"tempLimit")});
     }
-    if(r.shadeMode==="legacy"){
-      const raw=sunAttr("el","sun.sun");terms.push({valid:"is_number("+raw+")",match:"("+raw+"|float(0)) > "+num(r.altitude,-12,90,"altitude")});
-      if(r.luxEntity){const lux="states("+entity(r.luxEntity,["sensor"],"luxEntity")+")";terms.push({valid:"is_number("+lux+")",match:"("+lux+"|float(0)) > "+num(r.luxLimit,0,1000000,"luxLimit")});}
+    if(legacy){
+      const raw=sunAttr("el","sun.sun");
+      terms.push({valid:raw+" is not boolean and is_number("+raw+") and -90 <= ("+raw+"|float) <= 90",
+        match:"("+raw+"|float) > "+num(r.altitude,-12,90,"altitude")});
+      if(r.luxEntity){
+        const lux="states("+entity(r.luxEntity,["sensor"],"luxEntity")+")";
+        terms.push({valid:"is_number("+lux+")",match:"("+lux+"|float) > "+num(r.luxLimit,0,1000000,"luxLimit")});
+      }
     }
-    if(azimuth || terms.length){
-      const start=["is_state('sun.sun','above_horizon')"];
-      if(azimuth)start.push(azimuth.valid,azimuth.match);
-      else start.push("("+terms.map(v=>v.valid).join(" or ")+")");
-      for(const {valid,match} of terms)start.push("(not "+valid+" or ("+match+"))");
-      const entry=start.join(" and ");
-      const shadeGates=[...gates, r.holidayPolicy==="custom"?"("+String(!!r.holidayShade).toLowerCase()+" if "+holiday+" else true)":"true"];
-      add("shade",[edge(entry)],[...shadeGates,entry],"set_cover_position",{position:num(r.target,0,100,"target")});
-      const end=[{trigger:"state",entity_id:"sun.sun",from:"above_horizon",to:"below_horizon"}];
-      if(azimuth)end.push(edge(azimuth.valid+" and not "+azimuth.match));
+    if(terms.length){
+      const position=key=>{
+        const value=num(r[key],0,100,key);
+        check(Number.isInteger(value),key);
+        return value;
+      };
+      check(["hold","position"].includes(r.shadeExit),"shadeExit");
+      const ready="has_value('"+markerId(cover)+"')";
+      const start=[...gates,ready,"is_state('sun.sun','above_horizon')"];
+      if(r.holidayPolicy==="custom" && !r.holidayShade)start.push("not "+holiday);
+      for(const {valid,match} of terms)start.push(valid,match);
+      const entry=start.map(x=>"("+x+")").join(" and ");
+      // Weather and elevation are entry criteria. A missing value is never an exit.
+      const endings=["is_state('sun.sun','below_horizon')"];
+      if(azimuth)endings.push("("+azimuth.valid+" and not "+azimuth.match+")");
+      const exit=ready+" and ("+endings.join(" or ")+")";
       const move=r.shadeExit==="position";
-      add("shade_end",end,[],move?"set_cover_position":null,move?{position:num(r.exitPosition,0,100,"exitPosition")}:{});
+      add("shade",[edge(entry)],[entry],"set_cover_position",{position:position("target")});
+      add("shade_end",[edge(exit)],[exit],move?"set_cover_position":null,move?{position:position("exitPosition")}:{});
+      // Template triggers alone miss a condition already true at attachment.
+      const reconcile=[
+        {trigger:"homeassistant",event:"start",id:"shade_startup"},
+        {trigger:"event",event_type:"automation_reloaded",id:"shade_reload"},
+        {...edge("this is mapping and is_state(this.entity_id,'on')"),id:"shade_enabled"}
+      ];
+      triggers.push(...reconcile);
+      for(const id of ["shade","shade_end"])choices[id].ids.push(...reconcile.map(tr=>tr.id));
     }
   }
   return {triggers,choices};

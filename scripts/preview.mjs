@@ -13,7 +13,7 @@ const samplestate=(entity_id,state,attributes={})=>({entity_id,state,attributes}
 const h={language:navigator.language,locale:{language:navigator.language},user:{is_admin:true},themes:{darkMode:true},states:{
  [id]:samplestate(id,"open",{friendly_name:"Modern Shutter",current_position:65,supported_features:15}),
  "sensor.azimuth":samplestate("sensor.azimuth","200"),"sensor.elevation":samplestate("sensor.elevation","25"),
- "sensor.temperature":samplestate("sensor.temperature","28"),"binary_sensor.workday":samplestate("binary_sensor.workday","on"),
+ "sensor.temperature":samplestate("sensor.temperature","28",{unit_of_measurement:"°C"}),"binary_sensor.workday":samplestate("binary_sensor.workday","on"),
  "weather.demo":samplestate("weather.demo","rainy",{supported_features:2}),
  "sun.sun":samplestate("sun.sun","above_horizon",{azimuth:200,elevation:25})}};
 let rules={shade:true,shadeMode:"combined",azEntity:"sensor.azimuth",elEntity:"sensor.elevation",tempEntity:"sensor.temperature",enabled:true,days:[0,1,2,3,4],openMode:"timeSolar"},revision=0;

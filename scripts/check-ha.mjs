@@ -38,6 +38,15 @@ const dailyFixture=(id,changes={})=>{
 };
 automations.push(dailyFixture("daily"),dailyFixture("daily_hold",{shadeExit:"hold"}),
   dailyFixture("daily_sunset",{azEntity:"",elEntity:""}));
+automations.push(
+  dailyFixture("buero_rolloschalter",{shadeExit:"hold",tempLimit:24,target:40,azStart:140,azEnd:240,
+    azEntity:"sensor.sun_solar_azimuth",elEntity:"",tempEntity:"sensor.dachboden_dachboden_temperatur_temperatur"}),
+  dailyFixture("west",{target:60,exitPosition:88,tempEntity:"",appearance:{weather_entity:"weather.west"},
+    tempLimit:30,azEntity:"sun.sun",azStart:250,azEnd:320,elEntity:"sensor.west_elevation"}),
+  dailyFixture("bright",{shadeMode:"legacy",target:33,tempEntity:"",luxEntity:"sensor.bright",luxLimit:500,altitude:12}),
+  dailyFixture("classic",{shadeMode:"legacy",target:27,tempEntity:"sensor.classic",tempLimit:20,luxEntity:"sensor.lamp",luxLimit:300}),
+  dailyFixture("restart",{target:37,tempEntity:"sensor.restart",azEntity:"",elEntity:""})
+);
 const guarded=dailyFixture("guard",{exitPosition:88});
 for(const service of ["open_cover","close_cover"]){
   guarded.triggers.push({trigger:"event",event_type:"guard_test_"+service,id:service});

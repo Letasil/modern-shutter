@@ -8,18 +8,21 @@ const build=rules=>compile("cover.test",rules,k=>k);
 test("shading combines the selected sources and ends on azimuth exit or sunset",()=>{
   for(let mask=0;mask<8;mask++){
     const plan=build({shade:true,azEntity:mask&1?"sensor.az":"",elEntity:mask&2?"sensor.el":"",tempEntity:mask&4?"sensor.temp":""});
-    assert.equal(plan.triggers.length,mask?2+(mask&1):0);
+    assert.equal(plan.triggers.length,mask?5:0);
     if(!mask)continue;
     const when=plan.triggers[0].value_template;
     for(const [i,name] of ["sensor.az","sensor.el","sensor.temp"].entries())assert.equal(when.includes(name),!!(mask&(1<<i)));
     assert.match(when,/is_state\('sun.sun','above_horizon'\)/);
-    if(mask&1){
-      assert.match(when,/and is_number\(states\('sensor.az'\)\)/);
-      assert.doesNotMatch(when,/not is_number\(states\('sensor.az'\)\)/);
+    assert.equal(new Set(plan.triggers.map(tr=>tr.id)).size,plan.triggers.length);
+    assert.doesNotMatch(when,/not is_number/);
+    const end=plan.triggers.find(t=>t.id==="shade_end").value_template;
+    assert.ok(end.includes("below_horizon"));
+    assert.equal(end.includes("sensor.az"),!!(mask&1));
+    assert.doesNotMatch(end,/sensor.temp|sensor.el/);
+    for(const id of ["shade","shade_end"]){
+      assert.deepEqual(plan.choices[id].ids,[id,"shade_startup","shade_reload","shade_enabled"]);
+      assert.equal(plan.choices[id].when,"{{ ("+plan.triggers.find(t=>t.id===id).value_template.slice(3,-3)+") }}");
     }
-    const end=plan.triggers.filter(t=>t.id==="shade_end");
-    assert.deepEqual(end[0],{trigger:"state",entity_id:"sun.sun",from:"above_horizon",to:"below_horizon",id:"shade_end"});
-    if(mask&1)assert.match(end[1].value_template,/^{{ is_number\(states\('sensor.az'\)\) and not \(140 <= .* <= 240\) }}$/);
     assert.equal(plan.choices.shade_end.service,null);
   }
   assert.equal(build({shade:true,tempEntity:"sensor.t",shadeExit:"position"}).choices.shade_end.service,"set_cover_position");
@@ -52,7 +55,7 @@ test("schedule and shading run separately, without manual pause or foreign helpe
   for(const enabled of [false,true])for(const shade of [false,true]){
     const p=build({enabled,shade,openMode:"time",tempEntity:"sensor.t"});
     assert.equal(Boolean(p.choices.open_0),enabled);assert.equal(Boolean(p.choices.shade),shade);
-    assert.doesNotMatch(JSON.stringify(p),/input_boolean\.msc|call_service|manual|delay/);
+    assert.doesNotMatch(JSON.stringify(p),/input_boolean\.msc(?!_shade_test)|call_service|manual|delay/);
   }
 });
 test("a configured holiday sensor activates the rule, supporting off as holiday",()=>{
