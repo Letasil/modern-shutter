@@ -1,6 +1,10 @@
 # Modern Shutter
 
-## Modern Shutter 3.0.5
+## Modern Shutter 3.0.6
+
+**Nach dem Update** das Dashboard neu laden und als Administrator bei jedem Rollladen mit Beschattung im Zahnrad einmal **Regeln in Home Assistant speichern**. Die vorhandenen Einstellungen werden übernommen. Erst dieser Schritt aktualisiert die bereits angelegte Automation. Bei erfüllter Regel kann der Rollladen dabei sofort fahren.
+
+[Prüfbericht zur Beschattung](docs/tests-3.0.6.md) · [Release herunterladen](https://github.com/Letasil/modern-shutter/releases/tag/v3.0.6)
 
 Die Entitätsauswahl übernimmt Eingaben beim Feldwechsel. Öffne die Liste über den Pfeil, wähle mit ↑ oder ↓ und bestätige mit der Eingabetaste. Escape schließt die Liste. Im Dashboard-Editor kannst du wieder zur zuerst gewählten Entität zurückkehren. Bestehende Einstellungen aus 3.0.4 bleiben erhalten.
 
@@ -11,8 +15,6 @@ Die Entitätsauswahl übernimmt Eingaben beim Feldwechsel. Öffne die Liste übe
 Die Entitätsauswahl bleibt in den Kartenmenüs sichtbar und lässt sich mit Touch, Maus oder Tastatur bedienen. Wettereffekte laufen auch bei blockierten Bildquellen. Karten außerhalb des sichtbaren Bereichs pausieren ihre Wetteranimationen.
 
 Die Beschattung fährt beim Auslösen einmal in die Beschattungsposition. Bis zum Ende der Beschattung bleibt eine anschließend von Hand gewählte Position erhalten. Beim Verlassen des Azimutbereichs oder spätestens bei Sonnenuntergang fährt der Rollladen einmal in die konfigurierte Endposition. Danach bleibt auch eine neue manuelle Position erhalten.
-
-**Beim Wechsel von v3.0.1 oder älter:** Bei bestehender Beschattung einmal **Regeln in Home Assistant speichern**, damit Home Assistant die seit v3.0.2 gültige Automatik übernimmt.
 
 Das Foto im Fenster steht still. Transparente Wolken ziehen im Himmel, Schneeflocken fallen in zwei Ebenen, Regentropfen fallen vor dem Motiv und Sterne funkeln bei klarer Nacht. Eigene Fotos und Landschaftsmotive ohne Wettereffekt bleiben ruhig. Bei ausgeschalteter Hintergrundanimation oder reduzierter Bewegung bleibt die Wetterszene statisch.
 
@@ -40,7 +42,11 @@ Die Glasoptik ist standardmäßig aktiv. Halbtransparente Flächen lassen den Da
 
 ## Kombinierte Beschattung
 
-Die Beschattung beginnt tagsüber, sobald ihre Startbedingungen erfüllt sind. Ist eine Azimutquelle eingerichtet, muss sie einen gültigen Winkel innerhalb des Bereichs liefern. Konfigurierte Elevations- und Temperaturwerte werden berücksichtigt, sobald sie verfügbar sind. Mindestens eine Quelle muss einen gültigen Wert liefern.
+Die Beschattung beginnt tagsüber, wenn alle ausgewählten Quellen gleichzeitig gültige Messwerte im vorgegebenen Bereich liefern. Azimut und Sonnenhöhe schließen beide Grenzen ein. Ohne ausgewählte Quelle bleibt die kombinierte Beschattung inaktiv. Die ältere Lux-Regel verlangt die Sonnenhöhe und prüft zusätzlich die konfigurierten Lux- und Temperaturquellen. Die Schwellwerte müssen jeweils überschritten werden.
+
+Bei einem Grenzwert von 24 °C reichen 24 °C noch nicht aus. Ein eigener Temperatursensor hat Vorrang vor der gemeinsam genutzten Wetterentität. Der Sensor benötigt `unit_of_measurement`, die Wetterentität `temperature_unit` und `temperature`. Unterstützt werden °C und °F. Fehlende oder unbekannte Einheiten, ungültige Messwerte und nicht verfügbare Quellen sperren den Start. Bei Rückkehr eines gültigen Werts wird die Regel erneut ausgewertet.
+
+Die Karte prüft vor der Positionsfahrt die Rückmeldung des Antriebs. Ist er bereits am Ziel, fährt gerade oder meldet ausdrücklich keine Positionsunterstützung, entfällt der Befehl. Fehlt nur die Positionsrückmeldung, bleibt die einmalige Fahrt möglich. Beim Start von Home Assistant und beim Aktivieren oder Neuladen der Automation wird die Regel ebenfalls geprüft.
 
 Ein HA-Schalterhelfer speichert die aktive Beschattung auch bei **Position beibehalten**. Dadurch lösen Änderungen von Temperatur, Sonnenhöhe oder Rollladenposition keine zweite Fahrt aus. Ein gültiger Azimutwert außerhalb des Bereichs beendet die Beschattung. Sonnenuntergang beendet sie auch ohne Azimutquelle und bei einem ausgefallenen Azimutsensor. Mit **Position beibehalten** bleibt die aktuelle Position beim Ende erhalten.
 
@@ -231,6 +237,6 @@ Nach bestandenen Prüfungen die Versionsnummer und die Release-Notizen aktualisi
 
 ## English quick start
 
-Add this repository to HACS as a **Dashboard** repository, download it and reload the dashboard. Add **Modern Shutter**, select a cover and use the clock for schedules or the gear for shading and general rules. Choose schedules, weekdays, holiday policies or shading thresholds. An administrator must select **Save rules to Home Assistant** to deploy the native automation. Schedules continue to run with all dashboards closed. The visual editor shares the same server-side rule form. Position means percent open. Removing a card leaves the server automation in place.
+Add this repository to HACS as a **Dashboard** repository, download it and reload the dashboard. Add **Modern Shutter**, select a cover and use the clock for schedules or the gear for shading and general rules. Choose schedules, weekdays, holiday policies or shading thresholds. An administrator must select **Save rules to Home Assistant** to deploy the native automation. After upgrading to 3.0.6, reload the dashboard and save the rules once per shaded cover to replace the previously generated automation. Schedules continue to run with all dashboards closed. The visual editor shares the same server-side rule form. Position means percent open. Removing a card leaves the server automation in place.
 
 Die Versionshistorie steht im [Changelog](CHANGELOG.md). Das Projekt verwendet die [MIT-Lizenz](LICENSE).

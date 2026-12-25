@@ -1,5 +1,13 @@
 # Changelog
 
+## Modern Shutter 3.0.6
+
+- Alle ausgewählten Messquellen müssen gültig sein. Ein ausgefallener Temperatursensor kann die Beschattung auch bei passendem Azimut nicht mehr freigeben. °F wird in °C umgerechnet. Eine unbekannte Einheit sperrt den Start.
+- Home Assistant prüft die Messwerte bei der Ausführung erneut. Eine aktive Beschattung bleibt bei Sensorausfall erhalten. „Position beibehalten“ löst am Ende keine Fahrt aus.
+- Die Automation überspringt Positionsbefehle bei erreichtem Ziel, laufender Fahrt und ausdrücklich fehlender Positionsunterstützung.
+
+**Update** · In HACS die Dashboard-Karte aktualisieren oder `modern-shutter.js` manuell ersetzen. Dashboard neu laden. Dann als Administrator bei jedem Rollladen mit Beschattung im Zahnrad einmal **Regeln in Home Assistant speichern**. Dabei kann die Automation bei erfüllten Bedingungen sofort fahren. Die interaktive `vorschau.html` arbeitet mit Beispieldaten.
+
 ## Modern Shutter 3.0.5
 
 - Beim Wechsel zwischen Entitätsfeldern wird die Eingabe übernommen und die vorherige Liste geschlossen. Auch nach dem Leeren eines Felds bleibt der nächste Klick wirksam.
