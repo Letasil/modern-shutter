@@ -1,5 +1,15 @@
 # Changelog
 
+## Modern Shutter 3.3.0
+
+**Dauerhaft einschalten** · Bei aktiven Fahrzeiten oder aktiver Beschattung und ausgeschalteter Automation erscheint die Schaltfläche im gelben Hinweis. Ein Klick aktiviert die zugehörige Automation und setzt ihren Startwert auf `initial_state: true`. Damit startet sie auch nach einem Neustart von Home Assistant oder einem Neuladen der Automation eingeschaltet. Das Dashboard kann geschlossen bleiben.
+
+Die Karte prüft die Zuordnung und den gespeicherten Stand vor dem Schreiben. Nur der Startwert ändert sich. Ist er bereits aktiv, genügt der Einschaltbefehl. Zeitpläne, Sensoren, Beschattung, Fensterkontakte, Zuordnungen und Gestaltung bleiben erhalten. Die Funktion benötigt ein Administratorkonto.
+
+**Nach dem Update** das Dashboard neu laden. Frühere Einschaltungen mit 3.2.0 werden nicht rückwirkend geändert. Wenn der Hinweis wieder erscheint, einmal „Dauerhaft einschalten“ wählen. Ein späteres manuelles Ausschalten über den Home-Assistant-Schalter gilt bei festem Startwert nur bis zum nächsten Neuladen oder Neustart. Für dauerhaft manuellen Betrieb Fahrzeiten und Beschattung auf der Karte deaktivieren und speichern.
+
+**Aktive Beschattungsregeln können sofort eine Fahrt auslösen.** Verpasste Fahrzeiten werden nicht nachgeholt.
+
 ## Modern Shutter 3.2.0
 
 **Automation einschalten** · Bei aktiven Fahrzeiten oder aktiver Beschattung und ausgeschalteter Automation erscheint die Schaltfläche direkt im gelben Hinweis. Ein Klick schaltet nur die zugehörige Automation über `automation.turn_on` ein. Die Karte wartet auf den Status „Ein“ von Home Assistant und verhindert Doppelklicks. Bei einem Fehler oder nach zehn Sekunden ohne Bestätigung erscheint ein Hinweis und ein erneuter Versuch ist möglich.

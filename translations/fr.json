@@ -222,7 +222,7 @@
   "guardSave": "Pour confirmer la protection de fenêtre, enregistrez les règles dans Home Assistant en tant qu’administrateur.",
   "upgradeFailed": "Vérifiez les automatisations. Mise à jour incomplète pour",
   "automationConflict": "Règles actives, automatisation désactivée.",
-  "enableAutomation": "Activer l’automatisation",
+  "enableAutomation": "Activer maintenant et au démarrage",
   "enablingAutomation": "En attente de confirmation…",
   "activationFailed": "Activation non confirmée. Vérifiez l’état et les autorisations."
 }

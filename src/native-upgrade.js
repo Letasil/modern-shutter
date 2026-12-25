@@ -3,7 +3,7 @@ import {automationId,ensureShadeMarker,markerId} from "./native-helpers.js";
 import {validEntity} from "./daily-model.js";
 import {compile} from "./daily-automation.js";
 import {compile as compileClassic} from "./automation.js";
-import {nativePolicy,protectNative,readNative,SHADING_VERSION} from "./native-storage.js";
+import {displayedRules,nativePolicy,protectNative,readNative,SHADING_VERSION} from "./native-storage.js";
 
 const upgradeRuns=new WeakMap();
 const executable=({triggers,conditions,actions})=>({triggers,conditions,actions});
@@ -12,6 +12,33 @@ function sameConfig(a,b){
   if(!a || !b || typeof a!=="object" || typeof b!=="object" || Array.isArray(a)!==Array.isArray(b))return false;
   return Object.keys(a).length===Object.keys(b).length &&
     Object.keys(a).every(k=>Object.hasOwn(b,k) && sameConfig(a[k],b[k]));
+}
+
+// Explicit user action only. Keep the entire HA document, including unknown fields.
+export async function activateNative(hass,cover,entity,t,stillCurrent){
+  const id=automationId(cover);
+  const check=ok=>{if(!ok)throw Error(t("conflict"));};
+  check(hass.user?.is_admin && validEntity(cover,["cover"]) && validEntity(entity,["automation"]));
+  const original=await readNative(hass,cover,t);
+  const rules=displayedRules(original);
+  check(original && (original.id==null || original.id===id) && (rules.enabled===true || rules.shade===true));
+  const state=async()=>{
+    const live=await hass.callApi("GET","states/"+entity);
+    check(live?.entity_id===entity && live.attributes?.id===id && ["on","off"].includes(live.state));
+    return live.state;
+  };
+  check(await state()==="off");
+  if(original.initial_state!==true){
+    const config={...original,initial_state:true};
+    check(sameConfig(original,await readNative(hass,cover,t)) && stillCurrent());
+    await hass.callApi("POST","config/automation/config/"+id,config);
+    const saved=await readNative(hass,cover,t);
+    check(saved && sameConfig({id,...config},{id,...saved}));
+    // HA normally applies the new start state while reloading the automation.
+    if(await state()==="on")return;
+  }
+  check(stillCurrent());
+  await hass.callService("automation","turn_on",{entity_id:entity});
 }
 
 // Older cards have no version stamp. Reject extra branches, foreign services,

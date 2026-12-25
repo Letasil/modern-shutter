@@ -31,13 +31,15 @@ const puppeteer = require("puppeteer-core");
       const probe=document.createElement("modern-shutter");
       probe.setAttribute("preview","");
       document.body.append(probe);
+      let startOn=false,writes=0;
       let flags={enabled:true,shade:false};
       const check=(state,expected,owner="msc_v1_office")=>{
         const states={...h.states};
         if(state)states["automation.renamed"]={entity_id:"automation.renamed",state,attributes:{id:owner}};
-        probe.hass={...h,states,callApi:async method=>{
-          if(method!=="GET")errors.push("Unexpected write");
-          return {initial_state:false,variables:{msc_schema:1,msc_cover:id,msc_rules:{schema:1,week:[],...flags}}};
+        probe.hass={...h,states,callApi:async (method,path,data)=>{
+          if(path.startsWith("states/"))return states[path.slice(7)];
+          if(method==="POST"){writes++;startOn=data.initial_state;return;}
+          return {initial_state:startOn,variables:{msc_schema:1,msc_cover:id,msc_rules:{schema:1,week:[],...flags}}};
         }};
         const notice=probe.shadowRoot.querySelector(".automation-conflict");
         if(expected!==undefined && (notice.hidden===expected || !notice.textContent.includes("Regeln aktiv")))throw Error("Automation warning: "+state);
@@ -60,6 +62,8 @@ const puppeteer = require("puppeteer-core");
       check("off",true);
       if(enable.hidden || enable.disabled)throw Error("Missing activation button");
       enable.click();enable.click();
+      await new Promise(resolve=>setTimeout(resolve,0));
+      if(!startOn || writes!==1)throw Error("Start state not persisted");
       if(!enable.disabled || notice.hidden || JSON.stringify(calls)!==JSON.stringify([["automation","turn_on",{entity_id:"automation.renamed"}]]))throw Error("Wrong target or duplicate activation");
       calls.length=0;
       check("on",false);check("off",true);
@@ -68,7 +72,10 @@ const puppeteer = require("puppeteer-core");
       await new Promise(resolve=>setTimeout(resolve,0));
       if(notice.hidden || notice.querySelector("small").hidden || enable.disabled)throw Error("No retry after failure");
       check("off",true);
-      enable.click();check("on",false);
+      enable.click();
+      await new Promise(resolve=>setTimeout(resolve,0));
+      if(writes!==1)throw Error("Redundant configuration write");
+      check("on",false);
       if(calls.length!==1 || !notice.querySelector("small").hidden)throw Error("Retry failed");
       calls.length=0;
       check("off",false,"msc_v1_other");

@@ -222,7 +222,7 @@
   "guardSave": "Sla de regels als beheerder op in Home Assistant om de raambeveiliging voor automatische bewegingen te bevestigen.",
   "upgradeFailed": "Controleer automatiseringen. Update onvolledig voor",
   "automationConflict": "Regels actief, automatisering uit.",
-  "enableAutomation": "Automatisering inschakelen",
+  "enableAutomation": "Nu en bij opstarten inschakelen",
   "enablingAutomation": "Wachten op bevestiging…",
   "activationFailed": "Inschakeling niet bevestigd. Controleer de status en rechten."
 }

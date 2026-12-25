@@ -222,7 +222,7 @@
   "guardSave": "Para confirmar la protección de ventana en las reglas, guárdalas como administrador en Home Assistant.",
   "upgradeFailed": "Revisa las automatizaciones. Actualización incompleta para",
   "automationConflict": "Reglas activas, automatización desactivada.",
-  "enableAutomation": "Activar automatización",
+  "enableAutomation": "Activar ahora y al iniciar",
   "enablingAutomation": "Esperando confirmación…",
   "activationFailed": "Activación sin confirmar. Comprueba el estado y los permisos."
 }

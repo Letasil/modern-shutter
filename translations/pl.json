@@ -222,7 +222,7 @@
   "guardSave": "Aby potwierdzić ochronę okna dla automatycznych ruchów, zapisz reguły w Home Assistant jako administrator.",
   "upgradeFailed": "Sprawdź automatyzacje. Nie ukończono aktualizacji dla",
   "automationConflict": "Reguły aktywne, automatyzacja wyłączona.",
-  "enableAutomation": "Włącz automatyzację",
+  "enableAutomation": "Włącz teraz i przy starcie",
   "enablingAutomation": "Oczekiwanie na potwierdzenie…",
   "activationFailed": "Brak potwierdzenia. Sprawdź stan i uprawnienia."
 }

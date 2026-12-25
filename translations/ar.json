@@ -222,7 +222,7 @@
   "guardSave": "لتأكيد حماية النافذة للحركات التلقائية، احفظ القواعد في Home Assistant بصفتك مسؤولاً.",
   "upgradeFailed": "تحقق من عمليات الأتمتة. لم يكتمل التحديث لـ",
   "automationConflict": "القواعد مفعّلة والأتمتة متوقفة.",
-  "enableAutomation": "تفعيل الأتمتة",
+  "enableAutomation": "تفعيل الآن وعند بدء التشغيل",
   "enablingAutomation": "بانتظار التأكيد…",
   "activationFailed": "لم يتم تأكيد التفعيل. تحقّق من الحالة والأذونات."
 }

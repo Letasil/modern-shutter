@@ -25,8 +25,9 @@ h.callWS=async m=>{
  if(m.type==="lovelace/config")return {views:[]};
 };
 let nativeConfig={triggers:[{trigger:"homeassistant",event:"start",id:"idle"}],conditions:[],actions:[{stop:"preview"}],variables:{msc_schema:1,msc_cover:id,msc_rules:{schema:1,...rules,week:Array.from({length:7},()=>({}))}},initial_state:true};
-h.callApi=async(method,path,value)=>{if(method==="POST")nativeConfig=structuredClone(value);return structuredClone(nativeConfig)};
+h.callApi=async(method,path,value)=>{if(path==="states/automation.demo")return structuredClone(h.states["automation.demo"]);if(method==="POST")nativeConfig=structuredClone(value);return structuredClone(nativeConfig)};
 if(location.hash==="#conflict"){
+ nativeConfig.initial_state=false;
  card.removeAttribute("preview");
  h.states["automation.demo"]=samplestate("automation.demo","off",{id:"msc_v1_demo"});
 }

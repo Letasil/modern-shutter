@@ -83,7 +83,11 @@ class ModernShutterCard extends HTMLElement {
       if(this.activation!==action || !action.pending)return;
       if(!this.isConnected || this.hasAttribute("preview") || !this.rulesEnabled || !this._hass.user?.is_admin ||
          live?.state!=="off" || live.entity_id!==action.id){fail();return;}
-      await this._hass.callService("automation","turn_on",{entity_id:action.id});
+      await activateNative(this._hass,this.config.entity,action.id,translator(this._hass),()=>{
+        const latest=current();
+        return this.activation===action && action.pending && this.isConnected && !this.hasAttribute("preview") &&
+          this._hass.user?.is_admin && this.rulesEnabled && latest?.entity_id===action.id && latest.state==="off";
+      });
       // Only a state update from HA confirms success.
     }catch{fail();}
   }

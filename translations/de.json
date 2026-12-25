@@ -222,7 +222,7 @@
   "guardSave": "Fensterschutz für Fahrregeln in Home Assistant bestätigen: Regeln als Administrator speichern.",
   "upgradeFailed": "Automationen prüfen. Aktualisierung nicht abgeschlossen für",
   "automationConflict": "Regeln aktiv, Automation aus.",
-  "enableAutomation": "Automation einschalten",
+  "enableAutomation": "Dauerhaft einschalten",
   "enablingAutomation": "Warte auf Bestätigung …",
   "activationFailed": "Einschalten nicht bestätigt. Bitte Status und Berechtigungen prüfen."
 }
