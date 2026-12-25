@@ -41,12 +41,18 @@ async def exercise():
             hass.states.async_set("cover."+key, "open", {"current_position": 50})
         hass.states.async_set("sun.sun","above_horizon",{"azimuth":110})
         hass.states.async_set("sensor.restart","28",{"unit_of_measurement":"°C"})
+        async def settle():
+            # Include zero-duration HA template callbacks scheduled via call_later.
+            await asyncio.sleep(0)
+            await asyncio.sleep(0)
+            await hass.async_block_till_done()
+
         await hass.async_start()
-        await hass.async_block_till_done()
+        await settle()
         async def update(az, temp, elevation=None):
             hass.states.async_set("sensor.outdoor", str(temp), {"unit_of_measurement": "°C"})
             hass.states.async_set("sun.sun", "above_horizon", {"azimuth": az, "elevation": elevation})
-            await hass.async_block_till_done()
+            await settle()
 
         assert calls["restart"] == [37], calls
         await update(110, 30)
@@ -85,7 +91,7 @@ async def exercise():
         assert calls["scheduled_close"] == ["close_cover"], calls
         async def sensor(entity, value):
             hass.states.async_set("sensor."+entity, str(value), {"unit_of_measurement":"°C"} if entity in ("band","daily_temperature") else {})
-            await hass.async_block_till_done()
+            await settle()
         await sensor("band", 15)
         await sensor("azimuth", 100)
         await sensor("band", 25)
@@ -153,10 +159,10 @@ async def exercise():
         assert calls["guard"] == [42], calls
         hass.states.async_set("cover.guard", "closing", {"current_position":95,"supported_features":15})
         hass.states.async_set("binary_sensor.guard", "on")
-        await hass.async_block_till_done()
+        await settle()
         assert calls["guard"] == [42,"stop_cover"], calls
         hass.states.async_set("sun.sun", "below_horizon", {"azimuth":180,"elevation":-1})
-        await hass.async_block_till_done()
+        await settle()
         assert calls["daily"] == [42,42,100] and calls["daily_sunset"] == [42,100], calls
         # Even a guarded sunset exit consumes the event. Opening the contact clears no pending move.
         assert calls["guard"] == [42,"stop_cover"], calls
@@ -169,11 +175,11 @@ async def exercise():
         for contact in ("on","unknown","unavailable","off"):
             hass.states.async_set("binary_sensor.guard", contact)
             hass.states.async_set("cover.guard","open",{"current_position":60,"supported_features":15})
-            await hass.async_block_till_done()
+            await settle()
             before = len(calls["guard"])
             for service in ("close_cover","open_cover"):
                 hass.bus.async_fire("guard_test_"+service)
-                await hass.async_block_till_done()
+                await settle()
             expected = ["close_cover","open_cover"] if contact == "off" else ["open_cover"]
             assert calls["guard"][before:] == expected, (contact,calls)
         # Real generated rules with independent simulated sensors.
@@ -183,7 +189,7 @@ async def exercise():
         temp = "sensor.dachboden_dachboden_temperatur_temperatur"
         async def put(key, value, **attrs):
             hass.states.async_set(key, str(value), attrs)
-            await hass.async_block_till_done()
+            await settle()
 
         await put(az, 180)
         for value in [10, 24, -10, "unknown", "none", "null", "", "noise", "NaN", "inf", "unavailable"]:
@@ -202,7 +208,7 @@ async def exercise():
         # A stale rising edge must not pass the action check after a simultaneous drop.
         hass.states.async_set(temp, "25", {"unit_of_measurement":"°C"})
         hass.states.async_set(temp, "10", {"unit_of_measurement":"°C"})
-        await hass.async_block_till_done()
+        await settle()
         assert not calls[office], calls
         await put(temp, 25, unit_of_measurement="°C")
         assert calls[office] == [40], calls
@@ -265,10 +271,10 @@ async def exercise():
         await put(az, 180)
         assert calls[office] == [40]*3
         await hass.services.async_call("automation","turn_on",{"entity_id":auto},blocking=True)
-        await hass.async_block_till_done()
+        await settle()
         assert calls[office] == [40]*4, calls
         hass.bus.async_fire("automation_reloaded")
-        await hass.async_block_till_done()
+        await settle()
         assert calls[office] == [40]*4, calls
         await hass.async_stop()
         print("HA runtime checks passed:", calls)

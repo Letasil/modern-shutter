@@ -360,8 +360,12 @@ function compile(cover,options,t){
       if(azimuth)endings.push("("+azimuth.valid+" and not "+azimuth.match+")");
       const exit=ready+" and ("+endings.join(" or ")+")";
       const move=r.shadeExit==="position";
-      add("shade",[edge(entry)],[entry],"set_cover_position",{position:position("target")});
-      add("shade_end",[edge(exit)],[exit],move?"set_cover_position":null,move?{position:position("exitPosition")}:{});
+      // Resolve a zero duration at runtime so HA schedules the callback on the
+      // next loop turn, even with eager tasks. A second update can cancel the
+      // edge in the same event batch. A literal zero takes HA's synchronous path.
+      const settled=expr=>({...edge(expr),for:template("'00:00:00'")});
+      add("shade",[settled(entry)],[entry],"set_cover_position",{position:position("target")});
+      add("shade_end",[settled(exit)],[exit],move?"set_cover_position":null,move?{position:position("exitPosition")}:{});
       // Template triggers alone miss a condition already true at attachment.
       const reconcile=[
         {trigger:"homeassistant",event:"start",id:"shade_startup"},
