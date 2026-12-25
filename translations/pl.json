@@ -221,5 +221,8 @@
   "customImage": "Własny obraz",
   "guardSave": "Aby potwierdzić ochronę okna dla automatycznych ruchów, zapisz reguły w Home Assistant jako administrator.",
   "upgradeFailed": "Sprawdź automatyzacje. Nie ukończono aktualizacji dla",
-  "automationConflict": "Reguły aktywne, automatyzacja wyłączona. Włącz ją w Home Assistant."
+  "automationConflict": "Reguły aktywne, automatyzacja wyłączona.",
+  "enableAutomation": "Włącz automatyzację",
+  "enablingAutomation": "Oczekiwanie na potwierdzenie…",
+  "activationFailed": "Brak potwierdzenia. Sprawdź stan i uprawnienia."
 }

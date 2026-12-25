@@ -26,6 +26,14 @@ h.callWS=async m=>{
 };
 let nativeConfig={triggers:[{trigger:"homeassistant",event:"start",id:"idle"}],conditions:[],actions:[{stop:"preview"}],variables:{msc_schema:1,msc_cover:id,msc_rules:{schema:1,...rules,week:Array.from({length:7},()=>({}))}},initial_state:true};
 h.callApi=async(method,path,value)=>{if(method==="POST")nativeConfig=structuredClone(value);return structuredClone(nativeConfig)};
-h.callService=async(domain,svc,data)=>{const a=h.states[id].attributes,p=data.position??({open_cover:100,close_cover:0})[svc]??a.current_position;h.states[id]=samplestate(id,p?"open":"closed",{...a,current_position:p});card.hass=h};
+if(location.hash==="#conflict"){
+ card.removeAttribute("preview");
+ h.states["automation.demo"]=samplestate("automation.demo","off",{id:"msc_v1_demo"});
+}
+h.callService=async(domain,svc,data)=>{
+ if(domain==="automation" && svc==="turn_on" && data.entity_id==="automation.demo"){
+  h.states[data.entity_id]=samplestate(data.entity_id,"on",{id:"msc_v1_demo"});card.hass=h;return;
+ }
+ const a=h.states[id].attributes,p=data.position??({open_cover:100,close_cover:0})[svc]??a.current_position;h.states[id]=samplestate(id,p?"open":"closed",{...a,current_position:p});card.hass=h};
 card.setConfig({entity:id,show_presets:true,window_background:"weather",weather_entity:"weather.demo"});card.hass=h;
 </script></html>`);

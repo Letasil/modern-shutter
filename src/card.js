@@ -26,6 +26,7 @@ class ModernShutterCard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode:"open"}); }
   getCardSize() { return Math.ceil(this.offsetHeight / 50) || 5; }
   setConfig(config) {
+    this.resetActivation();
     this.draftAppearance=null;this.baseConfig={...config};this.appearanceRequested=false;this.ruleActive=undefined;this.rulesEnabled=false;
     this.config = this.displayConfig(config); this.last = null; this.built = false; this.autoId = undefined;
     this.update();
@@ -40,9 +41,51 @@ class ModernShutterCard extends HTMLElement {
     return {show_presets:true,window_background:config.backgroundImage?"customImage":"weather",...normalized};
   }
   set hass(value) { this._hass = value; this.update(); }
+  resetActivation(){
+    clearTimeout(this.activation?.timer);
+    this.activation=null;
+  }
   showConflict(automation){
     const notice=this.shadowRoot.querySelector(".automation-conflict");
-    if(notice)notice.hidden=!(this.rulesEnabled && automation?.state==="off");
+    if(!notice)return;
+    const visible=this.rulesEnabled && automation?.state==="off" && this._hass.user?.is_admin===true;
+    if(!visible || this.activation?.id!==automation.entity_id)this.resetActivation();
+    notice.hidden=!visible;
+    const button=notice.querySelector("button");
+    button.hidden=!visible || this.hasAttribute("preview") || !this._hass.callService;
+    const pending=this.activation?.pending===true;
+    button.disabled=pending;
+    const t=translator(this._hass);
+    const label=t(pending?"enablingAutomation":"enableAutomation");
+    if(button.textContent!==label)button.textContent=label;
+    notice.querySelector("small").hidden=!this.activation?.failed;
+  }
+  async enableAutomation(){
+    const current=()=>ownedState(this._hass,this.config.entity);
+    const target=current();
+    if(!this.isConnected || this.hasAttribute("preview") || !this.rulesEnabled || !this._hass.user?.is_admin ||
+       this.activation?.pending || target?.state!=="off" || !this._hass.callService)return;
+    const action=this.activation={id:target.entity_id,pending:true};
+    this.showConflict(target);
+    this.feedback("selection");
+    const fail=()=>{
+      if(this.activation!==action)return;
+      clearTimeout(action.timer);
+      action.pending=false;
+      action.failed=true;
+      this.showConflict(current());
+    };
+    action.timer=setTimeout(fail,10000);
+    try{
+      // A concurrent migration can reload the automation. Recheck ownership afterwards.
+      if(this.migration)await this.migration;
+      const live=current();
+      if(this.activation!==action || !action.pending)return;
+      if(!this.isConnected || this.hasAttribute("preview") || !this.rulesEnabled || !this._hass.user?.is_admin ||
+         live?.state!=="off" || live.entity_id!==action.id){fail();return;}
+      await this._hass.callService("automation","turn_on",{entity_id:action.id});
+      // Only a state update from HA confirms success.
+    }catch{fail();}
   }
   showUpgradeWarning(){
     const output=this.shadowRoot.querySelector("output");
@@ -159,10 +202,13 @@ class ModernShutterCard extends HTMLElement {
     const combined=c.show_buttons!==false && presets.length>0;
     root.innerHTML = `<style>${styles}</style><ha-card><main><header><div class="icon-reading"><ha-icon></ha-icon><bdi class="amount"></bdi></div><h2></h2><span class="window-status" hidden></span>
       <div class="menu-tools">${[["schedule","clock-outline"],["settings","cog-outline"]].map(([key,icon])=>`<button class="tool" data-menu="${key}" aria-label="${esc(t(key))}" title="${esc(t(key))}"><ha-icon aria-hidden="true" icon="mdi:${icon}"></ha-icon></button>`).join("")}</div></header>
-      <div class="automation-conflict" role="status" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3ZM12 10v4m0 3v.2"/></svg><span>${esc(t("automationConflict"))}</span></div>
+      <div class="automation-conflict" role="status" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3ZM12 10v4m0 3v.2"/></svg><span>${esc(t("automationConflict"))}</span>
+        <button type="button" hidden title="${esc(t("enableAutomation"))}"></button>
+        <small hidden>${esc(t("activationFailed"))}</small></div>
       <div class="stage"><div class="shutter" role="slider" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(t("position"))}"><div class="pane"><img class="backdrop-image" alt="" hidden><span class="weather-layer weather-back" aria-hidden="true"></span><span class="weather-layer weather-front" aria-hidden="true"></span></div><div class="roller-head"></div><div class="slats"></div></div></div><div class="extras"></div>
       <div class="state"></div><output role="status"></output><div class="controls">${[["open","chevron-up","open_cover"],["stop","stop","stop_cover"],["close","chevron-down","close_cover"]].map(([key,icon,svc])=>`<button data-svc="${svc}" title="${esc(t(key))}" aria-label="${esc(t(key))}"><ha-icon icon="mdi:${icon}"></ha-icon>${combined || c.labels===false?"":esc(t(key))}</button>`).join("")}</div></main></ha-card>
       <dialog><header><h2></h2><button class="tool" title="${esc(t("dismiss"))}" aria-label="${esc(t("dismiss"))}"><ha-icon icon="mdi:close"></ha-icon></button></header><div class="metrics"></div><section></section></dialog>`;
+    root.querySelector(".automation-conflict button").onclick=()=>this.enableAutomation();
     const extras=root.querySelector(".extras");
     if(c.show_buttons!==false && (combined || ["left","right"].includes(c.buttons_position))){
       const stage=root.querySelector(".stage"),rail=document.createElement("div");

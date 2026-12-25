@@ -221,5 +221,8 @@
   "customImage": "Custom image",
   "guardSave": "To confirm window protection for scheduled movements, save the rules in Home Assistant as an administrator.",
   "upgradeFailed": "Check automations. Update incomplete for",
-  "automationConflict": "Rules enabled, automation off. Turn it on in Home Assistant."
+  "automationConflict": "Rules enabled, automation off.",
+  "enableAutomation": "Turn on automation",
+  "enablingAutomation": "Waiting for confirmation…",
+  "activationFailed": "Activation not confirmed. Check status and permissions."
 }

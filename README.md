@@ -1,12 +1,14 @@
 # Modern Shutter
 
-## Modern Shutter 3.1.0
+## Modern Shutter 3.2.0
 
-**Hinweis direkt am Rollo** · Wenn Fahrzeiten oder Beschattung aktiviert sind und die zugehörige Automation in Home Assistant ausgeschaltet ist, erscheint ein gelber Hinweis. Er verschwindet beim Einschalten. Die Karte schaltet die Automation nicht selbst ein. Die Prüfung benötigt ein Administratorkonto zum Lesen der gespeicherten Regeln. Bei fehlendem oder unbekanntem Automationszustand erscheint keine Warnung.
+**Automation einschalten** · Bei aktiven Fahrzeiten oder aktiver Beschattung und ausgeschalteter Automation erscheint die Schaltfläche direkt im gelben Hinweis. Ein Klick schaltet nur die zugehörige Automation über `automation.turn_on` ein. Die Karte wartet auf den Status „Ein“ von Home Assistant und verhindert Doppelklicks. Bei einem Fehler oder nach zehn Sekunden ohne Bestätigung erscheint ein Hinweis und ein erneuter Versuch ist möglich.
 
-<img src="docs/screenshots/conflict.png" width="340" alt="Büro mit Hinweis auf eine ausgeschaltete Automation bei aktiven Regeln">
+Die Schaltfläche benötigt ein Administratorkonto und erscheint im regulären Dashboard. Beim Einschalten bleiben Regeln, Startzustand, Zuordnungen und Karteneinstellungen unverändert. Ein gespeicherter Startwert `initial_state: false` kann die Automation beim nächsten Neustart oder Neuladen wieder ausschalten. **Aktive Beschattungsregeln können sofort eine Fahrt auslösen.** Verpasste Fahrzeiten werden nicht nachgeholt.
 
-Unter **Einstellungen → Automatisierungen & Szenen** die passende Automation „Modern Shutter · cover.…“ prüfen und bei Bedarf einschalten. Soll das Rollo dauerhaft manuell bleiben, Fahrzeiten und Beschattung auf der Karte deaktivieren und speichern.
+<img src="docs/screenshots/conflict.png" width="340" alt="Büro mit gelbem Hinweis und Schaltfläche Automation einschalten">
+
+Zum Ausprobieren die heruntergeladene `vorschau.html` öffnen und `#conflict` an die Adresse anhängen. Die Vorschau simuliert die Rückmeldung ohne Verbindung zu echten Geräten.
 
 **Automatisches Regelupdate** · Nach dem Update das Dashboard einmal als Administrator mit einer regulären Modern-Shutter-Karte laden. Die Karte prüft die in Home Assistant registrierten Modern-Shutter-Automationen aller Räume. Die Vorschau und der Kartenkatalog starten keine Aktualisierung.
 

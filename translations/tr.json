@@ -221,5 +221,8 @@
   "customImage": "Özel görsel",
   "guardSave": "Otomatik hareketlerde pencere korumasını onaylamak için kuralları Home Assistant’ta yönetici olarak kaydedin.",
   "upgradeFailed": "Otomasyonları kontrol edin. Güncellemesi tamamlanamayanlar",
-  "automationConflict": "Kurallar etkin, otomasyon kapalı. Home Assistant üzerinden açın."
+  "automationConflict": "Kurallar etkin, otomasyon kapalı.",
+  "enableAutomation": "Otomasyonu aç",
+  "enablingAutomation": "Onay bekleniyor…",
+  "activationFailed": "Etkinleştirme onaylanmadı. Durumu ve izinleri kontrol edin."
 }

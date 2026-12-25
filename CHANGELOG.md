@@ -1,5 +1,11 @@
 # Changelog
 
+## Modern Shutter 3.2.0
+
+**Automation einschalten** · Bei aktiven Fahrzeiten oder aktiver Beschattung und ausgeschalteter Automation erscheint die Schaltfläche direkt im gelben Hinweis. Ein Klick schaltet nur die zugehörige Automation über `automation.turn_on` ein. Die Karte wartet auf den Status „Ein“ von Home Assistant und verhindert Doppelklicks. Bei einem Fehler oder nach zehn Sekunden ohne Bestätigung erscheint ein Hinweis und ein erneuter Versuch ist möglich.
+
+Die Schaltfläche benötigt ein Administratorkonto und erscheint im regulären Dashboard. Beim Einschalten bleiben Regeln, Startzustand, Zuordnungen und Karteneinstellungen unverändert. Ein gespeicherter Startwert `initial_state: false` kann die Automation beim nächsten Neustart oder Neuladen wieder ausschalten. **Aktive Beschattungsregeln können sofort eine Fahrt auslösen.** Verpasste Fahrzeiten werden nicht nachgeholt.
+
 ## Modern Shutter 3.1.0
 
 **Hinweis direkt am Rollo** · Wenn Fahrzeiten oder Beschattung aktiviert sind und die zugehörige Automation in Home Assistant ausgeschaltet ist, erscheint ein gelber Hinweis. Er verschwindet beim Einschalten. Die Karte schaltet die Automation nicht selbst ein. Die Prüfung benötigt ein Administratorkonto zum Lesen der gespeicherten Regeln. Bei fehlendem oder unbekanntem Automationszustand erscheint keine Warnung.
